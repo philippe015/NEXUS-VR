@@ -1,5 +1,6 @@
 #include "NexusVRCharacter.h"
 #include "NexusSessionSubsystem.h"
+#include "NexusNetworkProp.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/PlayerState.h"
@@ -362,7 +363,7 @@ void ANexusVRCharacter::Tick(float Delta)
     if (IsLocallyControlled())
     {
         if (auto* GI=GetGameInstance())
-            if (auto* S=GI->GetSubsystem<UNexusSessionSubsystem>()) S->SampleLocalFrame();
+            if (auto* S=GI->GetSubsystem<UNexusSessionSubsystem>()) { S->SampleLocalFrame(); S->RestoreHostPosition(this); }
         if (bMenuOpen)
         {
             MenuRefresh += Delta;
@@ -397,7 +398,7 @@ int32 ANexusVRCharacter::MenuCount() const
 {
     const auto* GI=GetGameInstance();
     const auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
-    return 5+(S?FMath::Min(5,S->Results().Num()):0);
+    return 8+(S?FMath::Min(5,S->Results().Num()):0);
 }
 void ANexusVRCharacter::ToggleMenu()
 {
@@ -422,8 +423,9 @@ void ANexusVRCharacter::RefreshMenu()
     if (const auto* PS=GetPlayerState())
         Text+=FString::Printf(TEXT("%s | %.0f ms\n"),*PS->GetPlayerName(),PS->GetPingInMilliseconds());
     Text+=S->LocalMetrics()+TEXT("\n");
+    if (bMigrationVolunteer) Text+=TEXT("VOLONTAIRE REPRISE : OUI\n");
     Text+=S->GetStatus()+TEXT("\n\n");
-    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU"),TEXT("REJOINDRE MEILLEUR HOTE")};
+    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU"),TEXT("REJOINDRE MEILLEUR HOTE"),TEXT("VOLONTAIRE POUR REPRISE"),TEXT("PREPARER TRANSFERT"),TEXT("REPRENDRE SAUVEGARDE")};
     const auto& R=S->Results();
     for (int32 I=0;I<FMath::Min(5,R.Num());++I)
     {
@@ -451,6 +453,75 @@ void ANexusVRCharacter::ConfirmMenu()
         case 1: S->Host(); break;
         case 2: S->Find(); break;
         case 4: S->JoinBest(); break;
-        default: S->Join(MenuIndex-5); break;
+        case 5: VolunteerForMigration(); break;
+        case 6: PrepareMigration(); break;
+        case 7: S->ResumeCheckpoint(); break;
+        default: S->Join(MenuIndex-8); break;
     }
+}
+
+void ANexusVRCharacter::VolunteerForMigration()
+{
+    auto* S=GetGameInstance()->GetSubsystem<UNexusSessionSubsystem>();
+    if (!S || GetNetMode()!=NM_Client) { if (S) S->ReportMigration(TEXT("Option reservee au client de la partie.")); return; }
+    if (bMigrationVolunteer)
+    {
+        bMigrationVolunteer=false; ServerVolunteer(false);
+        S->ReportMigration(TEXT("Volontariat annule.")); return;
+    }
+    if (!S->CanVolunteer()) { S->ReportMigration(TEXT("Mesures insuffisantes ou PC surcharge.")); return; }
+    bMigrationVolunteer=true;
+    ServerVolunteer(true);
+    S->ReportMigration(TEXT("Volontaire : attendre le point de reprise de l'hote."));
+}
+void ANexusVRCharacter::ServerVolunteer_Implementation(bool bReady)
+{
+    bRemoteVolunteer=bReady;
+    if (!bReady) PendingTransferId.Invalidate();
+}
+void ANexusVRCharacter::PrepareMigration()
+{
+    auto* S=GetGameInstance()->GetSubsystem<UNexusSessionSubsystem>();
+    if (!S) return;
+    if (!HasAuthority() || !IsLocallyControlled() || GetNetMode()!=NM_ListenServer)
+    { S->ReportMigration(TEXT("Seul l'hote peut preparer le transfert.")); return; }
+    ANexusVRCharacter* Successor=nullptr;
+    for (TActorIterator<ANexusVRCharacter> It(GetWorld()); It; ++It)
+    {
+        if (It->IsLocallyControlled() || !It->GetController() || !It->bRemoteVolunteer) continue;
+        if (Successor) { S->ReportMigration(TEXT("Prototype limite a un successeur.")); return; }
+        Successor=*It;
+    }
+    if (!Successor) { S->ReportMigration(TEXT("Aucun client volontaire.")); return; }
+    if (Successor->PendingTransferId.IsValid())
+    { S->ReportMigration(TEXT("Transfert deja envoye ; attendre confirmation.")); return; }
+    ApplyGrip(true,false); ApplyGrip(false,false);
+    Successor->ApplyGrip(true,false); Successor->ApplyGrip(false,false);
+    FNexusCheckpoint C;
+    C.TransferId=FGuid::NewGuid(); C.CreatedUtc=FDateTime::UtcNow();
+    C.SuccessorTransform=Successor->GetActorTransform();
+    for (TActorIterator<ANexusNetworkProp> It(GetWorld()); It; ++It)
+    {
+        if (C.Props.Num()>=3) { S->ReportMigration(TEXT("Scene hors perimetre de reprise.")); return; }
+        C.Props.Add(It->CaptureCheckpoint());
+    }
+    if (!C.IsValid()) { S->ReportMigration(TEXT("Scene invalide : replacer joueurs et objets dans l'arene.")); return; }
+    Successor->PendingTransferId=C.TransferId;
+    S->ReportMigration(TEXT("Point de reprise envoye ; ne pas quitter avant confirmation."));
+    Successor->ClientCheckpoint(C);
+}
+void ANexusVRCharacter::ClientCheckpoint_Implementation(const FNexusCheckpoint& C)
+{
+    auto* S=GetGameInstance()->GetSubsystem<UNexusSessionSubsystem>();
+    const bool bSaved=bMigrationVolunteer && S && S->CanVolunteer() && S->StoreCheckpoint(C);
+    ServerCheckpointAck(C.TransferId,bSaved);
+}
+void ANexusVRCharacter::ServerCheckpointAck_Implementation(FGuid Id,bool bSaved)
+{
+    if (!PendingTransferId.IsValid() || Id!=PendingTransferId) return;
+    PendingTransferId.Invalidate();
+    auto* S=GetGameInstance()->GetSubsystem<UNexusSessionSubsystem>();
+    if (S) S->ReportMigration(bSaved?
+        TEXT("Sauvegarde confirmee. Hote : quitter en solo puis confirmer arret au client."):
+        TEXT("Reprise refusee ou sauvegarde en echec. Partie conservee."));
 }
