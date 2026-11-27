@@ -9,9 +9,11 @@
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 #include "HeadMountedDisplayFunctionLibrary.h"
+#include "IXRTrackingSystem.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
@@ -92,7 +94,11 @@ void ANexusVRCharacter::PawnClientRestart()
     LeftHand->SetComponentTickEnabled(true);
     RightHand->SetComponentTickEnabled(true);
     RightAim->SetComponentTickEnabled(true);
-    if (UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled())
+    const bool bUseXR = GEngine && GEngine->XRSystem.IsValid() && GetWorld()
+        && GEngine->XRSystem->IsHeadTrackingAllowedForWorld(*GetWorld())
+        && UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled();
+    HMD->SetRelativeLocation(bUseXR ? FVector::ZeroVector : FVector(0.0, 0.0, 160.0));
+    if (bUseXR)
         UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::LocalFloor);
     if (auto* PC = Cast<APlayerController>(GetController()))
         if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))

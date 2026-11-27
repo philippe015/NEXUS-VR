@@ -1,4 +1,4 @@
-"""Run in Unreal Editor 5.6 after building the C++ project.
+"""Run in Unreal Editor 5.9 after building the C++ project.
 Creates a new, dedicated test map and input assets; never overwrites a map.
 """
 import unreal
@@ -64,13 +64,16 @@ def setup():
         (arena_class, unreal.Vector(0,0,0), unreal.Rotator(0,0,0), "Nexus Test Arena"),
         (unreal.PlayerStart, unreal.Vector(0,-110,90), unreal.Rotator(0,0,0), "VR Start"),
         (unreal.PlayerStart, unreal.Vector(0,110,90), unreal.Rotator(0,0,0), "VR Start 2"),
-        (unreal.DirectionalLight, unreal.Vector(0,0,350), unreal.Rotator(-45,0,0), "Test Sun"),
+        (unreal.DirectionalLight, unreal.Vector(0,0,350), unreal.Rotator(pitch=-45.0), "Test Sun"),
         (unreal.SkyLight, unreal.Vector(0,0,400), unreal.Rotator(0,0,0), "Test Sky"),
     ]:
         actor = actors.spawn_actor_from_class(cls, location, rotation)
         if not actor:
             raise RuntimeError("Cannot spawn " + label)
         actor.set_actor_label(label)
+        if isinstance(actor, unreal.DirectionalLight):
+            light = actor.get_component_by_class(unreal.DirectionalLightComponent)
+            light.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
     if not levels.save_current_level():
         raise RuntimeError("Cannot save VRTest")
     unreal.log("NEXUS VR: assets and test level saved. Restart editor before VR Preview.")

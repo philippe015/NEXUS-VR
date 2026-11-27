@@ -7,3 +7,8 @@
 *.VC.db
 *.VC.opendb
 /BuildOutput/
+
+# Fichiers de travail locaux
+/*.log
+/Config/*.ini.backup
+__pycache__/
