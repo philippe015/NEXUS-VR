@@ -1,0 +1,74 @@
+"""Run in Unreal Editor 5.6 after building the C++ project.
+Creates a new, dedicated test map and input assets; never overwrites a map.
+"""
+import unreal
+
+ROOT = "/Game/NexusVR"
+MAP = ROOT + "/Maps/VRTest"
+INPUT = ROOT + "/Input"
+assets = unreal.EditorAssetLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+
+def new_asset(name, cls, factory):
+    path = INPUT + "/" + name
+    if assets.does_asset_exist(path):
+        asset = assets.load_asset(path)
+        if not isinstance(asset, cls):
+            raise RuntimeError("Unexpected asset type: " + path)
+        return asset, False
+    asset = tools.create_asset(name, INPUT, cls, factory)
+    if not asset:
+        raise RuntimeError("Cannot create: " + path)
+    return asset, True
+
+def setup():
+    assets.make_directory(INPUT)
+    assets.make_directory(ROOT + "/Maps")
+    context, fresh = new_asset("IMC_NexusVR", unreal.InputMappingContext,
+                               unreal.InputMappingContext_Factory())
+    specs = [
+        ("IA_MoveForward", "OculusTouch_Left_Thumbstick_Y", True),
+        ("IA_MoveRight", "OculusTouch_Left_Thumbstick_X", True),
+        ("IA_Turn", "OculusTouch_Right_Thumbstick_X", True),
+        ("IA_LeftGrip", "OculusTouch_Left_Grip_Axis", True),
+        ("IA_RightGrip", "OculusTouch_Right_Grip_Axis", True),
+        ("IA_Teleport", "OculusTouch_Right_A_Click", False),
+    ]
+    for name, key_name, axis in specs:
+        action, created = new_asset(name, unreal.InputAction, unreal.InputAction_Factory())
+        if created:
+            action.set_editor_property("value_type", unreal.InputActionValueType.AXIS1D
+                                       if axis else unreal.InputActionValueType.BOOLEAN)
+            if not assets.save_loaded_asset(action):
+                raise RuntimeError("Cannot save " + name)
+        if fresh:
+            key = unreal.Key()
+            key.import_text(key_name)
+            context.map_key(action, key)
+    if fresh and not assets.save_loaded_asset(context):
+        raise RuntimeError("Cannot save input context")
+    if assets.does_asset_exist(MAP):
+        unreal.log_warning("VRTest already exists: left untouched.")
+        return
+    arena_class = unreal.load_class(None, "/Script/NexusVR.NexusTestArena")
+    if not arena_class:
+        raise RuntimeError("Compile NexusVR before creating the map")
+    if not levels.new_level(MAP):
+        raise RuntimeError("Cannot create level; save other work first")
+    for cls, location, rotation, label in [
+        (arena_class, unreal.Vector(0,0,0), unreal.Rotator(0,0,0), "Nexus Test Arena"),
+        (unreal.PlayerStart, unreal.Vector(0,0,90), unreal.Rotator(0,0,0), "VR Start"),
+        (unreal.DirectionalLight, unreal.Vector(0,0,350), unreal.Rotator(-45,0,0), "Test Sun"),
+        (unreal.SkyLight, unreal.Vector(0,0,400), unreal.Rotator(0,0,0), "Test Sky"),
+    ]:
+        actor = actors.spawn_actor_from_class(cls, location, rotation)
+        if not actor:
+            raise RuntimeError("Cannot spawn " + label)
+        actor.set_actor_label(label)
+    if not levels.save_current_level():
+        raise RuntimeError("Cannot save VRTest")
+    unreal.log("NEXUS VR: assets and test level saved. Restart editor before VR Preview.")
+
+setup()
