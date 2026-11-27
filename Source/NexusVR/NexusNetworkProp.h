@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "NexusMigrationSave.h"
 #include "NexusNetworkProp.generated.h"
 
 class UStaticMesh;
@@ -13,6 +14,7 @@ class NEXUSVR_API ANexusNetworkProp : public AActor
 public:
     ANexusNetworkProp();
     void Configure(bool bUseSphere, float Mass);
+    FNexusPropCheckpoint CaptureCheckpoint() const;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
 protected:
     virtual void BeginPlay() override;
