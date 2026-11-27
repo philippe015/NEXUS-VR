@@ -1,0 +1,25 @@
+# Feuille de route NEXUS VR
+
+Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent pas des fonctionnalités validées.
+
+| Version | Objectifs | État |
+|---|---|---|
+| v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | Planifié |
+| v0.2 | Terrain exploratoire, matériaux PBR et éclairage | Planifié |
+| v0.3 | Portes, outils, inventaire physique | Planifié |
+| v0.4 | Véhicules et cockpits | Planifié |
+| v0.5 | PNJ et dialogues | Planifié |
+| v0.6 | Météo, cycle jour/nuit et son spatialisé | Planifié |
+| v0.7 | Missions et sauvegarde | Planifié |
+| v0.8 | Profilage, confort et optimisation | Planifié |
+| v0.9 | Installateur Windows et désinstallation | Planifié |
+| v1.0 | Version publique après validation | Planifié |
+
+## Critères de validation v0.1
+- Compilation Windows x64 avec une version UE5 fixée et documentée.
+- Démarrage sur Meta Quest 3 via OpenXR avec runtime PCVR configuré.
+- Mouvements, téléportation, rotation par crans, saisie et relâchement testés.
+- Mesure du temps de trame CPU/GPU et de la mémoire sur matériel réel.
+- Installation sur un PC de test sans éditeur Unreal.
+
+Cible initiale : 72 Hz, à vérifier en conditions réelles. 90 Hz seulement si le profilage le permet.
