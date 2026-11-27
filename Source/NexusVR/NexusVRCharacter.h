@@ -3,6 +3,7 @@
 #include "GameFramework/Character.h"
 #include "InputActionValue.h"
 #include "Engine/NetSerialization.h"
+#include "NexusMigrationSave.h"
 #include "NexusVRCharacter.generated.h"
 
 class UCameraComponent;
@@ -77,6 +78,14 @@ private:
     UPROPERTY() TObjectPtr<UInputAction> MenuAction;
     UPROPERTY() TObjectPtr<UTextRenderComponent> MenuText;
     bool bMenuOpen = false;
+    bool bMigrationVolunteer=false;
+    bool bRemoteVolunteer=false;
+    FGuid PendingTransferId;
+    void VolunteerForMigration();
+    void PrepareMigration();
+    UFUNCTION(Server,Reliable) void ServerVolunteer(bool bReady);
+    UFUNCTION(Client,Reliable) void ClientCheckpoint(const FNexusCheckpoint& Checkpoint);
+    UFUNCTION(Server,Reliable) void ServerCheckpointAck(FGuid TransferId,bool bSaved);
     int32 MenuIndex = 0;
     float MenuRefresh = 0.f;
     void ToggleMenu();
