@@ -151,16 +151,17 @@ void UNexusSessionSubsystem::SampleLocalFrame()
     }
     const double Ms=(Now-LastFrameAt)*1000.0;
     LastFrameAt=Now;
-    if (NexusHostPolicy::ValidFrame(Ms)) FrameTimes.Add(Ms);
+    if (FMath::IsFinite(Ms) && Ms>0.0) FrameTimes.Add(FMath::Min(Ms,1000.0));
     if (Now-LastMeasureAt>=5.0)
     {
         NexusHostPolicy::Sample Next;
-        if (FrameTimes.Num()>=60)
+        if (FrameTimes.Num()>=10)
         {
             FrameTimes.Sort();
             const int32 Index=FMath::Clamp(FMath::CeilToInt(.95*FrameTimes.Num())-1,0,FrameTimes.Num()-1);
             Next.P95FrameMs=FrameTimes[Index];
         }
+        else if (FrameTimes.Num()>0) Next.P95FrameMs=1000.0;
         const FPlatformMemoryStats Memory=FPlatformMemory::GetStats();
         if (Memory.TotalPhysical>0 && Memory.AvailablePhysical<=Memory.TotalPhysical)
             Next.AvailableGiB=static_cast<double>(Memory.AvailablePhysical)/1073741824.0;
