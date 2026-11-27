@@ -1,14 +1,14 @@
 # Validation Windows — NEXUS VR v0.1.5-dev
 
-Statut : les 17 assertions du module indépendant NexusHostPolicy ont été exécutées avec succès sur Linux GCC 14.2.0, options C++17, Wall, Wextra, Werror, pedantic. Blobs contrôlés : 9dda9573d20ebcb67057c9a3d187245a605ce062 et 674986ae35cede11d9244ebd705b859da7e75aa0. L'environnement de contrôle ne dispose ni d'Unreal Engine 5.6, ni de Windows, ni du casque : aucune compilation du jeu, aucun packaging et aucun test VR effectués.
+L’éditeur Linux a été compilé sous Unreal Engine 5.9.0. Les cartes VRTest et NexusCity et les commandes sans casque ont été vérifiées dans l’éditeur. Les 17 assertions de NexusHostPolicy ont réussi avec GCC en C++17. Le paquet Windows, les sessions LAN et le casque Quest 3 restent à valider.
 
 ## Compilation locale (Windows 11)
-Installer UE 5.6 et Visual Studio 2022 avec la charge Développement de jeux en C++, Windows SDK compatible. Extraire ou cloner le dépôt dans un dossier accessible en écriture. Depuis sa racine dans PowerShell :
+Installer UE 5.9 et Visual Studio 2022 avec la charge Développement de jeux en C++, Windows SDK compatible. Extraire ou cloner le dépôt dans un dossier accessible en écriture. Depuis sa racine dans PowerShell :
 ```powershell
 .\Scripts\Build-NexusVR.ps1 -Stage Check
 .\Scripts\Build-NexusVR.ps1 -Stage Editor
 ```
-Si Unreal est dans un autre dossier, passer -EngineRoot "D:\Epic Games\UE_5.6". Ne pas contourner la politique de sécurité PowerShell globale. Si un script téléchargé est bloqué, vérifier son contenu puis débloquer uniquement ce fichier via ses propriétés Windows.
+Si Unreal est dans un autre dossier, passer -EngineRoot "D:\Epic Games\UE_5.9". Ne pas contourner la politique de sécurité PowerShell globale. Si un script téléchargé est bloqué, vérifier son contenu puis débloquer uniquement ce fichier via ses propriétés Windows.
 
 Ouvrir NexusVR.uproject. Dans l'éditeur, exécuter le script Scripts/setup_vr_test.py via la commande py avec son chemin absolu. Vérifier les 7 actions, IMC_NexusVR, le niveau VRTest, deux PlayerStart et le mode de jeu natif. Sauvegarder et redémarrer l'éditeur. Tester VR Preview. Fermer l'éditeur avant packaging :
 ```powershell

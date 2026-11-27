@@ -4,7 +4,7 @@
 
 ## Prérequis
 
-- Unreal Engine 5.6 (Epic Games Launcher), Visual Studio 2022 avec développement de jeux en C++ et Windows SDK compatible UE 5.6.
+- Unreal Engine 5.9 (Epic Games Launcher), Visual Studio 2022 avec développement de jeux en C++ et Windows SDK compatible UE 5.9.
 - Meta Quest 3 connecté au PC avec Quest Link ou Air Link. Choisir le runtime OpenXR actif (Meta Quest Link, ou SteamVR pour le test correspondant), puis lancer la session PCVR. Un seul runtime actif à la fois.
 - Cloner le dépôt ou télécharger les sources. Ouvrir NexusVR.uproject et accepter la compilation si proposée. En cas d'échec, générer les fichiers Visual Studio via le menu contextuel du .uproject et compiler NexusVREditor / Development Editor / Win64.
 
@@ -13,7 +13,7 @@
 
 Les étapes manuelles de la section suivante restent une solution de secours. La nouvelle méthode génère une salle de 16 × 16 m en C++, une table, trois objets physiques et deux repères de mains. Elle utilise un mode de jeu natif sans Blueprint obligatoire. La génération et la compilation n'ont pas été exécutées dans Unreal Engine.
 
-1. Compiler le projet sous UE 5.6 avec Visual Studio 2022 et ouvrir l'éditeur. Si le niveau par défaut n'existe pas encore, ouvrir un niveau vide. Vérifier que Python Editor Script Plugin et Editor Scripting Utilities sont actifs.
+1. Compiler le projet sous UE 5.9 avec Visual Studio 2022 et ouvrir l'éditeur. Si le niveau par défaut n'existe pas encore, ouvrir un niveau vide. Vérifier que Python Editor Script Plugin et Editor Scripting Utilities sont actifs.
 2. Sauvegarder tout travail en cours. Dans la console Python de l'éditeur, exécuter (adapter le chemin) :
    `py "C:/NEXUS-VR/Scripts/setup_vr_test.py"`
 3. Vérifier que /Game/NexusVR/Maps/VRTest et /Game/NexusVR/Input/IMC_NexusVR sont créés, ainsi que six Input Actions. Le script ne remplace pas les assets existants ; si une exécution échoue après création partielle, contrôler et corriger les assets générés avant de relancer.
