@@ -32,8 +32,8 @@ ANexusVRCharacter::ANexusVRCharacter()
     PrimaryActorTick.bCanEverTick = true;
     bReplicates = true;
     SetReplicateMovement(true);
-    NetUpdateFrequency = 30.f;
-    MinNetUpdateFrequency = 15.f;
+    SetNetUpdateFrequency(30.f);
+    SetMinNetUpdateFrequency(15.f);
     GetCapsuleComponent()->InitCapsuleSize(34.f, 88.f);
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = false;
@@ -296,9 +296,9 @@ void ANexusVRCharacter::ApplyGrip(bool bLeft, bool bPressed)
     Last = Now;
     TryGrab(bLeft ? LeftHand.Get() : RightHand.Get(),Handle,bLeft ? RightHandle.Get() : LeftHandle.Get());
 }
-void ANexusVRCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void ANexusVRCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-    Super::GetLifetimeReplicatedProps(Out);
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME_CONDITION(ANexusVRCharacter, NetPose, COND_SkipOwner);
 }
 FNexusTrackedPose ANexusVRCharacter::CapturePose() const
