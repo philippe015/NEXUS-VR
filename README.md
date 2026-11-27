@@ -16,4 +16,7 @@ Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 ## Développement
 Les premières sources C++ du prototype OpenXR sous Unreal Engine 5.6 sont disponibles : locomotion optionnelle, téléportation, rotation par crans, contrôleurs et saisie physique. Une arène native de 16 × 16 m, trois objets manipulables, des repères de mains et un script Python de création du niveau et des commandes ont été ajoutés. Le script doit encore être exécuté dans Unreal Editor ; aucun asset binaire généré n’est livré. Voir le [guide de développement Windows](DEVELOPMENT-WINDOWS.md). La compilation Windows et les tests sur casque restent à effectuer. Les ressources tierces seront intégrées selon leurs licences.
 
+## Multijoueur — NEXUS Distributed Network
+Architecture proposée : chaque joueur peut héberger volontairement une partie, sélection et migration d’hôte, réplication par proximité et recherche sur les secteurs distribués. Aucun code réseau validé à ce stade. [Architecture NDN](NETWORK-ARCHITECTURE.md) · [Présentation sur le site](https://philippe015.github.io/NEXUS-VR/#reseau).
+
 FR / EN · Philou Cyberpunk
