@@ -2,6 +2,7 @@
 #include "OnlineSubsystemUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
 #include "Engine/World.h"
 #include "HAL/PlatformMemory.h"
 #include "HAL/PlatformTime.h"
@@ -9,7 +10,8 @@
 namespace
 {
     const FName NexusTag(TEXT("NEXUS_BUILD"));
-    const FString BuildTag(TEXT("0.1.4-dev"));
+    const FString BuildTag(TEXT("0.1.5-dev"));
+    const FString MigrationSlot(TEXT("NexusHandoffV1"));
     const FName FrameTag(TEXT("NDN_FRAME10"));
     const FName MemoryTag(TEXT("NDN_FREE_MIB"));
     const FName BlockTag(TEXT("NDN_BLOCKED"));
@@ -59,7 +61,7 @@ void UNexusSessionSubsystem::Host()
     SetTelemetry(Settings);
     bBusy=true; Status=TEXT("Creation de la partie...");
     CreateHandle=Sessions->AddOnCreateSessionCompleteDelegate_Handle(FOnCreateSessionCompleteDelegate::CreateUObject(this,&UNexusSessionSubsystem::OnCreate));
-    if (!Sessions->CreateSession(0,NAME_GameSession,Settings)) { ClearDelegates(); bBusy=false; Status=TEXT("Creation refusee."); }
+    if (!Sessions->CreateSession(0,NAME_GameSession,Settings)) { ClearDelegates(); bBusy=false; PendingRestore=nullptr; Status=TEXT("Creation refusee."); }
 }
 void UNexusSessionSubsystem::OnCreate(FName Name,bool bOk)
 {
@@ -67,6 +69,7 @@ void UNexusSessionSubsystem::OnCreate(FName Name,bool bOk)
     ClearDelegates(); bBusy=false;
     Status=bOk?TEXT("Partie LAN creee."):TEXT("Echec de creation.");
     if (bOk && GetWorld()) UGameplayStatics::OpenLevel(GetWorld(),MapName,true,TEXT("listen"));
+    else { PendingRestore=nullptr; bRestorePositionPending=false; }
 }
 void UNexusSessionSubsystem::Find()
 {
@@ -133,7 +136,7 @@ void UNexusSessionSubsystem::OnDestroy(FName Name,bool bOk)
 }
 void UNexusSessionSubsystem::TravelSolo()
 {
-    Status=TEXT("Mode solo."); Search.Reset();
+    Status=TEXT("Mode solo."); Search.Reset(); PendingRestore=nullptr; bRestorePositionPending=false; bRestorePropsTaken=false;
     if (GetWorld()) UGameplayStatics::OpenLevel(GetWorld(),MapName,true);
 }
 
@@ -237,4 +240,52 @@ void UNexusSessionSubsystem::JoinBest()
     const int32 Best=BestCandidate();
     if (Best==INDEX_NONE) { Status=TEXT("Aucun hote mesure disponible : rechercher de nouveau."); return; }
     Join(Best);
+}
+
+bool UNexusSessionSubsystem::CanVolunteer() const
+{
+    return NexusHostPolicy::Ready(Metrics) && !bAdmissionBlocked;
+}
+bool UNexusSessionSubsystem::StoreCheckpoint(const FNexusCheckpoint& C)
+{
+    if (!C.IsValid()) { Status=TEXT("Point de reprise invalide."); return false; }
+    auto* Save=Cast<UNexusMigrationSave>(UGameplayStatics::CreateSaveGameObject(UNexusMigrationSave::StaticClass()));
+    if (!Save) return false;
+    Save->Checkpoint=C;
+    const bool bOk=UGameplayStatics::SaveGameToSlot(Save,MigrationSlot,0);
+    Status=bOk?TEXT("Point de reprise enregistre. Attendre arret de l'ancien hote."):TEXT("Echec sauvegarde locale.");
+    return bOk;
+}
+void UNexusSessionSubsystem::ResumeCheckpoint()
+{
+    if (!Prepare() || !GetWorld()) return;
+    if (GetWorld()->GetNetMode()!=NM_Standalone || Sessions->GetNamedSession(NAME_GameSession))
+    { Status=TEXT("Quitter l'ancienne partie et revenir en solo."); return; }
+    if (!CanVolunteer()) { Status=TEXT("Mesures insuffisantes ou PC surcharge."); return; }
+    auto* Save=Cast<UNexusMigrationSave>(UGameplayStatics::LoadGameFromSlot(MigrationSlot,0));
+    if (!Save || !Save->Checkpoint.IsValid())
+    { Status=TEXT("Aucun point de reprise valide."); return; }
+    PendingRestore=Save;
+    bRestorePropsTaken=false;
+    bRestorePositionPending=true;
+    Host();
+}
+bool UNexusSessionSubsystem::TakeRestoreProps(TArray<FNexusPropCheckpoint>& Out)
+{
+    if (!GetWorld() || GetWorld()->GetNetMode()!=NM_ListenServer ||
+        !PendingRestore || bRestorePropsTaken || !PendingRestore->Checkpoint.IsValid()) return false;
+    Out=PendingRestore->Checkpoint.Props;
+    bRestorePropsTaken=true;
+    return true;
+}
+void UNexusSessionSubsystem::RestoreHostPosition(APawn* Pawn)
+{
+    if (!Pawn || !Pawn->HasAuthority() || !Pawn->IsLocallyControlled() ||
+        !GetWorld() || GetWorld()->GetNetMode()!=NM_ListenServer || !bRestorePropsTaken ||
+        !bRestorePositionPending || !PendingRestore) return;
+    bRestorePositionPending=false;
+    const FTransform T=PendingRestore->Checkpoint.SuccessorTransform;
+    const bool bOk=Pawn->TeleportTo(T.GetLocation(),FRotator(0,T.Rotator().Yaw,0),false,false);
+    Status=bOk?TEXT("Point de reprise applique."):TEXT("Objets restaures ; position bloquee, depart normal.");
+    PendingRestore=nullptr;
 }
