@@ -13,6 +13,9 @@ Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 ## Site et suivi
 [Site du projet](https://philippe015.github.io/NEXUS-VR/) · [Feuille de route](ROADMAP.md) · [Signalement des anomalies](https://github.com/philippe015/NEXUS-VR/issues).
 
+## Compilation et validation Windows
+[Procédure de validation v0.1.5-dev](VALIDATION-WINDOWS.md) · [Script PowerShell de compilation](Scripts/Build-NexusVR.ps1). Le module indépendant de classement a été revérifié (17 assertions réussies) ; aucun build Unreal ni essai casque effectué. La migration automatique reste suspendue à la recette du prototype.
+
 ## Développement
 Les premières sources C++ du prototype OpenXR sous Unreal Engine 5.6 sont disponibles : locomotion optionnelle, téléportation, rotation par crans, contrôleurs et saisie physique. Une arène native de 16 × 16 m, trois objets manipulables, des repères de mains et un script Python de création du niveau et des commandes ont été ajoutés. Le script doit encore être exécuté dans Unreal Editor ; aucun asset binaire généré n’est livré. Voir le [guide de développement Windows](DEVELOPMENT-WINDOWS.md). La compilation Windows et les tests sur casque restent à effectuer. Les ressources tierces seront intégrées selon leurs licences.
 
