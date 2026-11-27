@@ -2,7 +2,7 @@
 
 Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 
-**Statut : v0.1.2-dev — premières sources réseau publiées, compilation à effectuer. Aucun exécutable ni test VR disponible.**
+**Statut : v0.1.3-dev — menu VR et découverte LAN, sources publiées, compilation à effectuer. Aucun exécutable ni test VR disponible.**
 
 - Windows 11 x64, Meta Quest 3, OpenXR.
 - Exploration immersive, interactions physiques, environnement photoréaliste.
@@ -18,5 +18,7 @@ Les premières sources C++ du prototype OpenXR sous Unreal Engine 5.6 sont dispo
 
 ## Multijoueur — NEXUS Distributed Network
 Architecture proposée : chaque joueur peut héberger volontairement une partie, sélection et migration d’hôte, réplication par proximité et recherche sur les secteurs distribués. Premières sources réseau publiées : partie LAN à deux joueurs, poses VR à 20 Hz visés, objets répliqués et saisie arbitrée par l’hôte. Non compilées et non testées. [Guide de test multijoueur](MULTIPLAYER-TEST.md). [Architecture NDN](NETWORK-ARCHITECTURE.md) · [Présentation sur le site](https://philippe015.github.io/NEXUS-VR/#reseau).
+
+[Menu VR et découverte LAN](LAN-MENU.md) : OnlineSubsystemNull, navigation Solo/Héberger/Rechercher/Rejoindre, ping et nom du joueur. Non compilé. Connexion Internet et sélection automatique de l’hôte encore à développer.
 
 FR / EN · Philou Cyberpunk
