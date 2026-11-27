@@ -4,7 +4,7 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 
 | Version | Objectifs | État |
 |---|---|---|
-| v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | Planifié |
+| v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — sources publiées, non compilées |
 | v0.2 | Terrain exploratoire, matériaux PBR et éclairage | Planifié |
 | v0.3 | Portes, outils, inventaire physique | Planifié |
 | v0.4 | Véhicules et cockpits | Planifié |
