@@ -1,0 +1,38 @@
+# NEXUS Distributed Network (NDN) — architecture proposée
+
+Statut : conception, aucun code réseau ni test multijoueur validé.
+
+## Principe
+
+Chaque joueur peut volontairement héberger une partie tout en jouant (listen server Unreal Engine). Un seul serveur fait autorité sur la session : il valide les interactions, les déplacements et les objets physiques. Les clients contrôlent leur rendu VR local. Le mode solo reste disponible.
+
+## Évolution envisagée
+
+| Jalon | Objectif |
+|---|---|
+| v0.1.2 | Partie privée à deux joueurs, hébergement par un joueur, réplication de la tête et des mains |
+| v0.1.3 | Découverte des parties LAN puis connexion Internet (service de sessions, relais ou traversée NAT selon la solution retenue) |
+| v0.1.4 | Sélection de l'hôte selon latence, stabilité réseau, débit montant et marge CPU/GPU |
+| v0.1.5 | Migration expérimentale de l'hôte via sauvegarde, élection d'un successeur et reconnexion |
+| v0.2 | Réplication par proximité, interpolation des avatars et budgets réseau |
+| v0.3 | Recherche sur la distribution du monde entre hôtes de secteurs |
+
+Les jalons sont des objectifs, pas des garanties de disponibilité ou de capacité.
+
+## Fluidité et sécurité
+
+- Le rendu de la tête et des mains du joueur local doit rester indépendant du réseau.
+- Répliquer les poses distantes à une fréquence mesurée et interpoler leur affichage ; ne pas répliquer chaque image VR.
+- Le serveur valide la possession des objets et résout les conflits de saisie.
+- Mesurer ping, gigue, pertes, temps CPU/GPU et débit montant. Un hôte surchargé peut dégrader la fluidité.
+- Hébergement volontaire et privé par défaut, contrôle des accès et validation serveur. Un hôte joueur reste une machine non fiable pour un univers compétitif.
+- La migration nécessite une sauvegarde cohérente, un mécanisme empêchant deux hôtes concurrents et une reconnexion ; la perte brutale de l'hôte peut entraîner une perte de progression.
+- Les communications vocales, la persistance du monde, les invitations et les serveurs dédiés restent des extensions.
+
+## Monde distribué (recherche)
+
+Un hôte faisant autorité par secteur ; plusieurs secteurs peuvent être gérés par différents ordinateurs. Il faut définir un registre de secteurs, l'identité des entités, un transfert d'autorité exclusif et la restauration en cas de panne. Les interactions à la frontière et la cohérence des sauvegardes sont à étudier. World Partition n'est pas un système de distribution de serveurs. Cette architecture est expérimentale et ne doit pas être confondue avec le listen server natif.
+
+## Validation initiale
+
+Deux PC Windows et deux casques compatibles OpenXR, un joueur hôte et un client. Tester connexion, poses, saisie concurrente, déconnexion et mesures de performances. Cible locale 72 Hz sur matériel compatible, sans promesse avant mesure.
