@@ -23,3 +23,16 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 - Installation sur un PC de test sans éditeur Unreal.
 
 Cible initiale : 72 Hz, à vérifier en conditions réelles. 90 Hz seulement si le profilage le permet.
+
+## Feuille de route réseau (NDN, planifiée)
+
+| Version | Objectif |
+|---|---|
+| v0.1.2 | Deux joueurs, un hôte volontaire |
+| v0.1.3 | Découverte des parties |
+| v0.1.4 | Sélection mesurée de l’hôte |
+| v0.1.5 | Migration expérimentale |
+| v0.2 | Optimisation de la réplication |
+| v0.3 | Recherche sur les secteurs distribués |
+
+Voir [architecture NDN](NETWORK-ARCHITECTURE.md). Aucun code réseau validé.
