@@ -9,7 +9,7 @@ ANexusNetworkProp::ANexusNetworkProp()
     PrimaryActorTick.bCanEverTick=false;
     bReplicates=true;
     SetReplicateMovement(true);
-    NetUpdateFrequency=30.f;
+    SetNetUpdateFrequency(30.f);
     Mesh=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PhysicsMesh"));
     RootComponent=Mesh;
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeAsset(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -39,9 +39,9 @@ void ANexusNetworkProp::OnRep_Shape()
     Mesh->SetStaticMesh(bSphere?Sphere.Get():Cube.Get());
     Mesh->SetMassOverrideInKg(NAME_None,MassKg,true);
 }
-void ANexusNetworkProp::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void ANexusNetworkProp::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-    Super::GetLifetimeReplicatedProps(Out);
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ANexusNetworkProp,bSphere);
     DOREPLIFETIME(ANexusNetworkProp,MassKg);
 }
