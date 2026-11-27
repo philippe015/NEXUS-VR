@@ -3,6 +3,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "NexusNetworkProp.h"
+#include "NexusSessionSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -39,6 +41,22 @@ void ANexusTestArena::BeginPlay()
 {
     Super::BeginPlay();
     if (!HasAuthority()) return;
+    TArray<FNexusPropCheckpoint> Restore;
+    if (auto* GI=GetGameInstance())
+        if (auto* S=GI->GetSubsystem<UNexusSessionSubsystem>())
+            if (S->TakeRestoreProps(Restore))
+            {
+                for (const auto& P:Restore)
+                {
+                    auto* Prop=GetWorld()->SpawnActorDeferred<ANexusNetworkProp>(
+                        ANexusNetworkProp::StaticClass(),P.Transform,nullptr,nullptr,
+                        ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+                    if (!Prop) { UE_LOG(LogTemp,Error,TEXT("NDN: prop restore failed")); continue; }
+                    Prop->Configure(P.bSphere,P.MassKg);
+                    Prop->FinishSpawning(P.Transform);
+                }
+                return;
+            }
     SpawnProp(Cube, FVector(240,-50,104), FVector(.18), 0.8f);
     SpawnProp(Sphere, FVector(240,0,106), FVector(.22), 0.5f);
     SpawnProp(Cube, FVector(240,50,110), FVector(.25), 2.f);
