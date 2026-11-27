@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "InputActionValue.h"
+#include "Engine/NetSerialization.h"
 #include "NexusVRCharacter.generated.h"
 
 class UCameraComponent;
@@ -68,6 +69,7 @@ private:
     double LastPoseTime = -100.0;
     double LastTurnTime = -100.0;
     double LastTeleportTime = -100.0;
+    double LastGripPress[2] = {-100.0, -100.0};
     bool bLocalLeftGrip = false;
     bool bLocalRightGrip = false;
     bool bTurnLatched = false;
