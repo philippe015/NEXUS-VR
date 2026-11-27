@@ -48,8 +48,9 @@ private:
     void MoveRight(const FInputActionValue& Value);
     void SnapTurn(const FInputActionValue& Value);
     void ResetTurn();
-    void GrabLeft();
-    void GrabRight();
+    void GripLeft(const FInputActionValue& Value);
+    void GripRight(const FInputActionValue& Value);
+    void LoadDefaultInputAssets();
     void ReleaseLeft();
     void ReleaseRight();
     void TryTeleport();
