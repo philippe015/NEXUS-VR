@@ -361,6 +361,8 @@ void ANexusVRCharacter::Tick(float Delta)
     Super::Tick(Delta);
     if (IsLocallyControlled())
     {
+        if (auto* GI=GetGameInstance())
+            if (auto* S=GI->GetSubsystem<UNexusSessionSubsystem>()) S->SampleLocalFrame();
         if (bMenuOpen)
         {
             MenuRefresh += Delta;
@@ -395,7 +397,7 @@ int32 ANexusVRCharacter::MenuCount() const
 {
     const auto* GI=GetGameInstance();
     const auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
-    return 4+(S?FMath::Min(5,S->Results().Num()):0);
+    return 5+(S?FMath::Min(5,S->Results().Num()):0);
 }
 void ANexusVRCharacter::ToggleMenu()
 {
@@ -419,15 +421,18 @@ void ANexusVRCharacter::RefreshMenu()
     FString Text=TEXT("NEXUS VR | MULTIJOUEUR\n");
     if (const auto* PS=GetPlayerState())
         Text+=FString::Printf(TEXT("%s | %.0f ms\n"),*PS->GetPlayerName(),PS->GetPingInMilliseconds());
+    Text+=S->LocalMetrics()+TEXT("\n");
     Text+=S->GetStatus()+TEXT("\n\n");
-    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU")};
+    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU"),TEXT("REJOINDRE MEILLEUR HOTE")};
     const auto& R=S->Results();
     for (int32 I=0;I<FMath::Min(5,R.Num());++I)
     {
         FString Owner=R[I].Session.OwningUserName.Left(24);
         Owner.ReplaceInline(TEXT("\n"),TEXT(" "));
         Owner.ReplaceInline(TEXT("\r"),TEXT(" "));
-        Items.Add(FString::Printf(TEXT("REJOINDRE %s | %d ms"),*Owner,R[I].PingInMs));
+        const int32 Score=S->CandidateScore(R[I]);
+        const FString Label=Score<0?TEXT("score ?"):FString::Printf(TEXT("%d/100"),Score);
+        Items.Add(FString::Printf(TEXT("%s | %d ms | %s"),*Owner,R[I].PingInMs,*Label));
     }
     for (int32 I=0;I<Items.Num();++I)
         Text+=(I==MenuIndex?TEXT("> "):TEXT("  "))+Items[I]+TEXT("\n");
@@ -445,6 +450,7 @@ void ANexusVRCharacter::ConfirmMenu()
         case 0: S->Solo(); break;
         case 1: S->Host(); break;
         case 2: S->Find(); break;
-        default: S->Join(MenuIndex-4); break;
+        case 4: S->JoinBest(); break;
+        default: S->Join(MenuIndex-5); break;
     }
 }
