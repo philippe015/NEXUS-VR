@@ -4,7 +4,7 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 
 | Version | Objectifs | État |
 |---|---|---|
-| v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — v0.1.3-dev : menu VR et découverte LAN, sources non compilées |
+| v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — v0.1.4-dev : sélection d’hôte, sources Unreal non compilées |
 | v0.2 | Terrain exploratoire, matériaux PBR et éclairage | Planifié |
 | v0.3 | Portes, outils, inventaire physique | Planifié |
 | v0.4 | Véhicules et cockpits | Planifié |
@@ -30,7 +30,7 @@ Cible initiale : 72 Hz, à vérifier en conditions réelles. 90 Hz seulement si 
 |---|---|
 | v0.1.2 | Deux joueurs, un hôte volontaire — sources publiées, tests en attente |
 | v0.1.3 | Découverte LAN et menu VR — sources publiées, tests en attente |
-| v0.1.4 | Sélection mesurée de l’hôte |
+| v0.1.4 | Classement des hôtes LAN et protection d’admission — sources publiées, 17 assertions C++ réussies, tests Unreal en attente |
 | v0.1.5 | Migration expérimentale |
 | v0.2 | Optimisation de la réplication |
 | v0.3 | Recherche sur les secteurs distribués |
