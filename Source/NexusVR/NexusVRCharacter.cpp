@@ -75,6 +75,9 @@ void ANexusVRCharacter::PawnClientRestart()
 {
     LoadDefaultInputAssets();
     Super::PawnClientRestart();
+    LeftHand->SetComponentTickEnabled(true);
+    RightHand->SetComponentTickEnabled(true);
+    RightAim->SetComponentTickEnabled(true);
     if (UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled())
         UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::Floor);
     if (auto* PC = Cast<APlayerController>(GetController()))
@@ -267,6 +270,10 @@ void ANexusVRCharacter::ApplyGrip(bool bLeft, bool bPressed)
     if (!HasAuthority()) return;
     auto* Handle = bLeft ? LeftHandle.Get() : RightHandle.Get();
     if (!bPressed) { Handle->ReleaseComponent(); return; }
+    const double Now = GetWorld()->GetTimeSeconds();
+    double& Last = LastGripPress[bLeft ? 0 : 1];
+    if (Now-Last < .15) return;
+    Last = Now;
     TryGrab(bLeft ? LeftHand.Get() : RightHand.Get(),Handle,bLeft ? RightHandle.Get() : LeftHandle.Get());
 }
 void ANexusVRCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
@@ -346,7 +353,13 @@ void ANexusVRCharacter::Tick(float Delta)
         if (!LeftHand->IsTracked()) SendGrip(true,false);
         if (!RightHand->IsTracked()) SendGrip(false,false);
     }
-    else DisplayRemotePose(Delta);
+    else
+    {
+        LeftHand->SetComponentTickEnabled(false);
+        RightHand->SetComponentTickEnabled(false);
+        RightAim->SetComponentTickEnabled(false);
+        DisplayRemotePose(Delta);
+    }
     if (HasAuthority())
     {
         UpdateGrab(LeftHand,LeftHandle);
