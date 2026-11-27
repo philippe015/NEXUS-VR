@@ -45,3 +45,10 @@ void ANexusNetworkProp::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(ANexusNetworkProp,bSphere);
     DOREPLIFETIME(ANexusNetworkProp,MassKg);
 }
+
+FNexusPropCheckpoint ANexusNetworkProp::CaptureCheckpoint() const
+{
+    FNexusPropCheckpoint P;
+    P.Transform=GetActorTransform(); P.bSphere=bSphere; P.MassKg=MassKg;
+    return P;
+}
