@@ -3,6 +3,10 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
+#include "HeadMountedDisplayFunctionLibrary.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
@@ -39,12 +43,27 @@ ANexusVRCharacter::ANexusVRCharacter()
     RightAim = CreateDefaultSubobject<UMotionControllerComponent>(TEXT("RightAim"));
     RightAim->SetupAttachment(VROrigin);
     RightAim->SetTrackingMotionSource(FName(TEXT("RightAim")));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> MarkerMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    auto* LeftMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LeftMarker"));
+    auto* RightMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RightMarker"));
+    LeftMarker->SetupAttachment(LeftHand);
+    RightMarker->SetupAttachment(RightHand);
+    for (auto* Marker : {LeftMarker, RightMarker})
+    {
+        Marker->SetStaticMesh(MarkerMesh.Object);
+        Marker->SetRelativeScale3D(FVector(.09));
+        Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Marker->SetCastShadow(false);
+    }
     LeftHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("LeftHandle"));
     RightHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("RightHandle"));
 }
 void ANexusVRCharacter::PawnClientRestart()
 {
+    LoadDefaultInputAssets();
     Super::PawnClientRestart();
+    if (UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled())
+        UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::Floor);
     if (auto* PC = Cast<APlayerController>(GetController()))
         if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
             if (Mapping) { Sub->RemoveMappingContext(Mapping); Sub->AddMappingContext(Mapping, 0); }
@@ -62,9 +81,21 @@ void ANexusVRCharacter::EndPlay(const EEndPlayReason::Type Reason)
     ReleaseLeft(); ReleaseRight();
     Super::EndPlay(Reason);
 }
+void ANexusVRCharacter::LoadDefaultInputAssets()
+{
+    if (!Mapping) Mapping = LoadObject<UInputMappingContext>(nullptr,TEXT("/Game/NexusVR/Input/IMC_NexusVR.IMC_NexusVR"));
+    if (!MoveForwardAction) MoveForwardAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_MoveForward.IA_MoveForward"));
+    if (!MoveRightAction) MoveRightAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_MoveRight.IA_MoveRight"));
+    if (!TurnAction) TurnAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_Turn.IA_Turn"));
+    if (!LeftGripAction) LeftGripAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_LeftGrip.IA_LeftGrip"));
+    if (!RightGripAction) RightGripAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_RightGrip.IA_RightGrip"));
+    if (!TeleportAction) TeleportAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_Teleport.IA_Teleport"));
+    if (!Mapping) UE_LOG(LogTemp,Warning,TEXT("NEXUS VR: run Scripts/setup_vr_test.py before testing."));
+}
 void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 {
     Super::SetupPlayerInputComponent(Input);
+    LoadDefaultInputAssets();
     auto* E = Cast<UEnhancedInputComponent>(Input);
     if (!E) { UE_LOG(LogTemp, Error, TEXT("NEXUS VR: Enhanced Input missing")); return; }
     if (MoveForwardAction) E->BindAction(MoveForwardAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::MoveForward);
@@ -77,13 +108,13 @@ void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     }
     if (LeftGripAction)
     {
-        E->BindAction(LeftGripAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::GrabLeft);
+        E->BindAction(LeftGripAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::GripLeft);
         E->BindAction(LeftGripAction, ETriggerEvent::Completed, this, &ANexusVRCharacter::ReleaseLeft);
         E->BindAction(LeftGripAction, ETriggerEvent::Canceled, this, &ANexusVRCharacter::ReleaseLeft);
     }
     if (RightGripAction)
     {
-        E->BindAction(RightGripAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::GrabRight);
+        E->BindAction(RightGripAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::GripRight);
         E->BindAction(RightGripAction, ETriggerEvent::Completed, this, &ANexusVRCharacter::ReleaseRight);
         E->BindAction(RightGripAction, ETriggerEvent::Canceled, this, &ANexusVRCharacter::ReleaseRight);
     }
@@ -91,11 +122,11 @@ void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 }
 void ANexusVRCharacter::MoveForward(const FInputActionValue& V)
 {
-    if (bSmoothMovement) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
+    if (bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
 }
 void ANexusVRCharacter::MoveRight(const FInputActionValue& V)
 {
-    if (bSmoothMovement) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw+90.f,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
+    if (bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw+90.f,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
 }
 void ANexusVRCharacter::ResetTurn() { bTurnLatched = false; }
 void ANexusVRCharacter::SnapTurn(const FInputActionValue& V)
@@ -125,7 +156,13 @@ void ANexusVRCharacter::TryTeleport()
     if (Hit.ImpactNormal.Z < 0.7f) return;
     auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
     FNavLocation Point;
-    if (!Nav || !Nav->ProjectPointToNavigation(Hit.ImpactPoint,Point,FVector(35,35,80))) return;
+    const bool bOnNav = Nav && Nav->ProjectPointToNavigation(Hit.ImpactPoint,Point,FVector(35,35,80));
+    if (!bOnNav)
+    {
+        // Only the explicitly tagged, flat test floor can bypass the navmesh.
+        if (!Hit.GetComponent() || !Hit.GetComponent()->ComponentHasTag(TEXT("NexusTestFloor"))) return;
+        Point.Location = Hit.ImpactPoint;
+    }
     FVector HeadOffset = HMD->GetComponentLocation()-GetActorLocation(); HeadOffset.Z=0;
     const auto* C = GetCapsuleComponent();
     FVector Destination = Point.Location-HeadOffset+FVector(0,0,C->GetScaledCapsuleHalfHeight()+2.f);
@@ -160,8 +197,18 @@ void ANexusVRCharacter::UpdateGrab(UMotionControllerComponent* Hand, UPhysicsHan
     if (!Hand->IsTracked()) { Handle->ReleaseComponent(); return; }
     Handle->SetTargetLocationAndRotation(Hand->GetComponentLocation(),Hand->GetComponentRotation());
 }
-void ANexusVRCharacter::GrabLeft(){TryGrab(LeftHand,LeftHandle,RightHandle);}
-void ANexusVRCharacter::GrabRight(){TryGrab(RightHand,RightHandle,LeftHandle);}
+void ANexusVRCharacter::GripLeft(const FInputActionValue& V)
+{
+    const float Pressure = V.GetValueType()==EInputActionValueType::Boolean ? (V.Get<bool>()?1.f:0.f) : V.Get<float>();
+    if (Pressure >= .55f) TryGrab(LeftHand,LeftHandle,RightHandle);
+    else if (Pressure < .35f) ReleaseLeft();
+}
+void ANexusVRCharacter::GripRight(const FInputActionValue& V)
+{
+    const float Pressure = V.GetValueType()==EInputActionValueType::Boolean ? (V.Get<bool>()?1.f:0.f) : V.Get<float>();
+    if (Pressure >= .55f) TryGrab(RightHand,RightHandle,LeftHandle);
+    else if (Pressure < .35f) ReleaseRight();
+}
 void ANexusVRCharacter::ReleaseLeft(){LeftHandle->ReleaseComponent();}
 void ANexusVRCharacter::ReleaseRight(){RightHandle->ReleaseComponent();}
 void ANexusVRCharacter::Tick(float Delta)
