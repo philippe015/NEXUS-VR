@@ -1,6 +1,6 @@
 # NEXUS Distributed Network (NDN) — architecture proposée
 
-Statut : sources v0.1.3-dev publiées ; aucune compilation ni validation multijoueur. Les jalons ultérieurs restent à l’état de conception. Voir [guide de test LAN](MULTIPLAYER-TEST.md).
+Statut : sources v0.1.4-dev publiées ; aucune compilation ni validation multijoueur. Les jalons ultérieurs restent à l’état de conception. Voir [guide de test LAN](MULTIPLAYER-TEST.md).
 
 ## Principe
 
@@ -12,7 +12,7 @@ Chaque joueur peut volontairement héberger une partie tout en jouant (listen se
 |---|---|
 | v0.1.2 | Partie LAN à deux joueurs, réplication de la tête et des mains — sources publiées, non testées |
 | v0.1.3 | Menu VR et découverte des parties LAN — sources publiées ; connexion Internet, relais et traversée NAT à étudier |
-| v0.1.4 | Sélection de l'hôte selon latence, stabilité réseau, débit montant et marge CPU/GPU |
+| v0.1.4 | Classement des parties LAN existantes selon ping, temps entre ticks et RAM ; protection d’admission. Sources publiées, 17 assertions C++ réussies ; intégration Unreal non validée. Débit, gigue, pertes et CPU/GPU séparés à mesurer. |
 | v0.1.5 | Migration expérimentale de l'hôte via sauvegarde, élection d'un successeur et reconnexion |
 | v0.2 | Réplication par proximité, interpolation des avatars et budgets réseau |
 | v0.3 | Recherche sur la distribution du monde entre hôtes de secteurs |
@@ -36,3 +36,5 @@ Un hôte faisant autorité par secteur ; plusieurs secteurs peuvent être géré
 ## Validation initiale
 
 Deux PC Windows et deux casques compatibles OpenXR, un joueur hôte et un client. Tester connexion, poses, saisie concurrente, déconnexion et mesures de performances. Cible locale 72 Hz sur matériel compatible, sans promesse avant mesure.
+
+Voir [politique de sélection d'hôte](HOST-SELECTION.md) pour les seuils, la formule, les limites et les tests.
