@@ -4,7 +4,7 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 
 | Version | Objectifs | État |
 |---|---|---|
-| v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — v0.1.1-dev : arène et générateur de ressources publiés, non compilés |
+| v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — v0.1.2-dev : arène et premières sources réseau publiées, non compilées |
 | v0.2 | Terrain exploratoire, matériaux PBR et éclairage | Planifié |
 | v0.3 | Portes, outils, inventaire physique | Planifié |
 | v0.4 | Véhicules et cockpits | Planifié |
@@ -28,11 +28,11 @@ Cible initiale : 72 Hz, à vérifier en conditions réelles. 90 Hz seulement si 
 
 | Version | Objectif |
 |---|---|
-| v0.1.2 | Deux joueurs, un hôte volontaire |
+| v0.1.2 | Deux joueurs, un hôte volontaire — sources publiées, tests en attente |
 | v0.1.3 | Découverte des parties |
 | v0.1.4 | Sélection mesurée de l’hôte |
 | v0.1.5 | Migration expérimentale |
 | v0.2 | Optimisation de la réplication |
 | v0.3 | Recherche sur les secteurs distribués |
 
-Voir [architecture NDN](NETWORK-ARCHITECTURE.md). Aucun code réseau validé.
+Voir [architecture NDN](NETWORK-ARCHITECTURE.md). Premières sources réseau publiées, aucune validation sur casque.
