@@ -35,7 +35,9 @@ def setup():
         ("IA_LeftGrip", "OculusTouch_Left_Grip_Axis", True),
         ("IA_RightGrip", "OculusTouch_Right_Grip_Axis", True),
         ("IA_Teleport", "OculusTouch_Right_A_Click", False),
+        ("IA_Menu", "OculusTouch_Right_B_Click", False),
     ]
+    changed = fresh
     for name, key_name, axis in specs:
         action, created = new_asset(name, unreal.InputAction, unreal.InputAction_Factory())
         if created:
@@ -43,11 +45,12 @@ def setup():
                                        if axis else unreal.InputActionValueType.BOOLEAN)
             if not assets.save_loaded_asset(action):
                 raise RuntimeError("Cannot save " + name)
-        if fresh:
+        if fresh or not any(m.action == action for m in context.get_editor_property('mappings')):
+            changed = True
             key = unreal.Key()
             key.import_text(key_name)
             context.map_key(action, key)
-    if fresh and not assets.save_loaded_asset(context):
+    if changed and not assets.save_loaded_asset(context):
         raise RuntimeError("Cannot save input context")
     if assets.does_asset_exist(MAP):
         unreal.log_warning("VRTest already exists: left untouched.")
@@ -59,7 +62,8 @@ def setup():
         raise RuntimeError("Cannot create level; save other work first")
     for cls, location, rotation, label in [
         (arena_class, unreal.Vector(0,0,0), unreal.Rotator(0,0,0), "Nexus Test Arena"),
-        (unreal.PlayerStart, unreal.Vector(0,0,90), unreal.Rotator(0,0,0), "VR Start"),
+        (unreal.PlayerStart, unreal.Vector(0,-110,90), unreal.Rotator(0,0,0), "VR Start"),
+        (unreal.PlayerStart, unreal.Vector(0,110,90), unreal.Rotator(0,0,0), "VR Start 2"),
         (unreal.DirectionalLight, unreal.Vector(0,0,350), unreal.Rotator(-45,0,0), "Test Sun"),
         (unreal.SkyLight, unreal.Vector(0,0,400), unreal.Rotator(0,0,0), "Test Sky"),
     ]:
