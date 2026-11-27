@@ -4,6 +4,7 @@
 #include "Interfaces/OnlineSessionInterface.h"
 #include "OnlineSessionSettings.h"
 #include "NexusHostPolicy.h"
+#include "NexusMigrationSave.h"
 #include "NexusSessionSubsystem.generated.h"
 
 UCLASS()
@@ -22,6 +23,12 @@ public:
     int32 CandidateScore(const FOnlineSessionSearchResult& R) const;
     int32 BestCandidate() const;
     void JoinBest();
+    bool CanVolunteer() const;
+    bool StoreCheckpoint(const FNexusCheckpoint& Checkpoint);
+    void ResumeCheckpoint();
+    bool TakeRestoreProps(TArray<FNexusPropCheckpoint>& Out);
+    void RestoreHostPosition(APawn* Pawn);
+    void ReportMigration(const FString& Message) { Status=Message; }
     bool IsBusy() const { return bBusy; }
     const FString& GetStatus() const { return Status; }
     const TArray<FOnlineSessionSearchResult>& Results() const;
@@ -30,6 +37,9 @@ private:
     TSharedPtr<FOnlineSessionSearch> Search;
     FDelegateHandle CreateHandle, FindHandle, JoinHandle, DestroyHandle, UpdateHandle;
     FString Status = TEXT("LAN prive : choisir un mode.");
+    UPROPERTY() TObjectPtr<UNexusMigrationSave> PendingRestore;
+    bool bRestorePropsTaken=false;
+    bool bRestorePositionPending=false;
     bool bBusy = false;
     bool bAdmissionBlocked = false;
     TWeakObjectPtr<UWorld> SampleWorld;
