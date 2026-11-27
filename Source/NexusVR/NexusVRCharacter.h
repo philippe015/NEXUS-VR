@@ -43,6 +43,7 @@ public:
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
     virtual void PawnClientRestart() override;
     virtual void UnPossessed() override;
+    bool UsesDesktopControls() const { return bDesktopControls; }
 protected:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="VR") TObjectPtr<USceneComponent> VROrigin;
@@ -75,6 +76,10 @@ private:
     bool bLocalLeftGrip = false;
     bool bLocalRightGrip = false;
     bool bTurnLatched = false;
+    bool bDesktopControls = false;
+    bool bDesktopHolding = false;
+    float DesktopHoldDistance = 0.f;
+    double LastDesktopGrab = -100.0;
     UPROPERTY() TObjectPtr<UInputAction> MenuAction;
     UPROPERTY() TObjectPtr<UTextRenderComponent> MenuText;
     bool bMenuOpen = false;
@@ -117,4 +122,14 @@ private:
     void TryTeleport();
     void TryGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle, UPhysicsHandleComponent* Other);
     void UpdateGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle);
+    void WalkForward(float Value);
+    void WalkRight(float Value);
+    void LookYaw(float Value);
+    void LookPitch(float Value);
+    void PressDesktopGrab();
+    void ReleaseDesktopGrab();
+    void ApplyDesktopGrab(bool bPressed);
+    void UpdateDesktopGrab();
+    bool CanGrab(const UPrimitiveComponent* Component) const;
+    UFUNCTION(Server, Reliable) void ServerDesktopGrab(bool bPressed);
 };

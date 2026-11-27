@@ -97,6 +97,10 @@ void ANexusVRCharacter::PawnClientRestart()
     const bool bUseXR = GEngine && GEngine->XRSystem.IsValid() && GetWorld()
         && GEngine->XRSystem->IsHeadTrackingAllowedForWorld(*GetWorld())
         && UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled();
+    bDesktopControls = !bUseXR;
+    HMD->bUsePawnControlRotation = bDesktopControls;
+    LeftHand->SetVisibility(bUseXR, true);
+    RightHand->SetVisibility(bUseXR, true);
     HMD->SetRelativeLocation(bUseXR ? FVector::ZeroVector : FVector(0.0, 0.0, 160.0));
     if (bUseXR)
         UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::LocalFloor);
@@ -110,6 +114,7 @@ void ANexusVRCharacter::UnPossessed()
         if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
             if (Mapping) Sub->RemoveMappingContext(Mapping);
     ApplyGrip(true,false); ApplyGrip(false,false); ResetTurn();
+    bDesktopHolding = false;
     bLocalLeftGrip = bLocalRightGrip = false;
     Super::UnPossessed();
 }
@@ -158,11 +163,35 @@ void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     }
     if (MenuAction) E->BindAction(MenuAction,ETriggerEvent::Started,this,&ANexusVRCharacter::ToggleMenu);
     Input->BindKey(EKeys::M,IE_Pressed,this,&ANexusVRCharacter::ToggleMenu);
+    Input->BindAxis(TEXT("NexusWalkForward"), this, &ANexusVRCharacter::WalkForward);
+    Input->BindAxis(TEXT("NexusWalkRight"), this, &ANexusVRCharacter::WalkRight);
+    Input->BindAxis(TEXT("NexusLookYaw"), this, &ANexusVRCharacter::LookYaw);
+    Input->BindAxis(TEXT("NexusLookPitch"), this, &ANexusVRCharacter::LookPitch);
+    Input->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ANexusVRCharacter::PressDesktopGrab);
+    Input->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ANexusVRCharacter::ReleaseDesktopGrab);
     if (TeleportAction) E->BindAction(TeleportAction, ETriggerEvent::Started, this, &ANexusVRCharacter::TryTeleport);
 }
 void ANexusVRCharacter::MoveForward(const FInputActionValue& V)
 {
     if (!bMenuOpen && bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
+}
+void ANexusVRCharacter::WalkForward(float Value)
+{
+    if (bDesktopControls && !bMenuOpen && Controller && !FMath::IsNearlyZero(Value))
+        AddMovementInput(FRotator(0.f, GetControlRotation().Yaw, 0.f).Vector(), FMath::Clamp(Value, -1.f, 1.f));
+}
+void ANexusVRCharacter::WalkRight(float Value)
+{
+    if (bDesktopControls && !bMenuOpen && Controller && !FMath::IsNearlyZero(Value))
+        AddMovementInput(FRotator(0.f, GetControlRotation().Yaw + 90.f, 0.f).Vector(), FMath::Clamp(Value, -1.f, 1.f));
+}
+void ANexusVRCharacter::LookYaw(float Value)
+{
+    if (bDesktopControls) AddControllerYawInput(Value);
+}
+void ANexusVRCharacter::LookPitch(float Value)
+{
+    if (bDesktopControls) AddControllerPitchInput(Value);
 }
 void ANexusVRCharacter::MoveRight(const FInputActionValue& V)
 {
@@ -245,14 +274,7 @@ void ANexusVRCharacter::TryGrab(UMotionControllerComponent* Hand, UPhysicsHandle
     for (const auto& Hit : Hits)
     {
         auto* P=Hit.GetComponent();
-        if (!IsValid(P) || P==Other->GetGrabbedComponent() || !P->IsSimulatingPhysics() || P->GetMass()>25.f || !P->ComponentHasTag(FName(TEXT("NexusGrabbable")))) continue;
-        bool bTaken = false;
-        for (TActorIterator<ANexusVRCharacter> It(GetWorld()); It; ++It)
-        {
-            if (It->LeftHandle->GetGrabbedComponent()==P || It->RightHandle->GetGrabbedComponent()==P)
-            { bTaken = true; break; }
-        }
-        if (bTaken) continue;
+        if (P==Other->GetGrabbedComponent() || !CanGrab(P)) continue;
         FHitResult Obstruction;
         FCollisionQueryParams ReachQuery(SCENE_QUERY_STAT(NexusReach),false,this);
         ReachQuery.AddIgnoredActor(P->GetOwner());
@@ -261,6 +283,80 @@ void ANexusVRCharacter::TryGrab(UMotionControllerComponent* Hand, UPhysicsHandle
         if (Dist<BestDist) { Best=P; BestDist=Dist; }
     }
     if (Best) Handle->GrabComponentAtLocationWithRotation(Best,NAME_None,Pos,Hand->GetComponentRotation());
+}
+bool ANexusVRCharacter::CanGrab(const UPrimitiveComponent* Component) const
+{
+    if (!IsValid(Component) || !Component->IsSimulatingPhysics() || Component->GetMass() > 25.f
+        || !Component->ComponentHasTag(TEXT("NexusGrabbable"))) return false;
+    for (TActorIterator<ANexusVRCharacter> It(GetWorld()); It; ++It)
+    {
+        if (It->LeftHandle->GetGrabbedComponent() == Component || It->RightHandle->GetGrabbedComponent() == Component)
+            return false;
+    }
+    return true;
+}
+void ANexusVRCharacter::PressDesktopGrab()
+{
+    if (!bDesktopControls || bMenuOpen) return;
+    if (HasAuthority()) ApplyDesktopGrab(true);
+    else ServerDesktopGrab(true);
+}
+void ANexusVRCharacter::ReleaseDesktopGrab()
+{
+    if (!bDesktopControls) return;
+    if (HasAuthority()) ApplyDesktopGrab(false);
+    else ServerDesktopGrab(false);
+}
+void ANexusVRCharacter::ServerDesktopGrab_Implementation(bool bPressed)
+{
+    ApplyDesktopGrab(bPressed);
+}
+void ANexusVRCharacter::ApplyDesktopGrab(bool bPressed)
+{
+    if (!bPressed)
+    {
+        if (bDesktopHolding) RightHandle->ReleaseComponent();
+        bDesktopHolding = false;
+        return;
+    }
+    if (RightHandle->GetGrabbedComponent()
+        || (IsLocallyControlled() ? !bDesktopControls
+            : !HasFreshPose() || NetPose.bLeftTracked || NetPose.bRightTracked || NetPose.bAimTracked))
+        return;
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (Now - LastDesktopGrab < .15) return;
+    LastDesktopGrab = Now;
+
+    const FVector Origin = HMD->GetComponentLocation();
+    const FRotator Rotation = IsLocallyControlled() ? GetControlRotation() : HMD->GetComponentRotation();
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(NexusDesktopGrab), false, this);
+    FHitResult Hit;
+    if (!GetWorld()->LineTraceSingleByChannel(Hit, Origin, Origin + Rotation.Vector() * 300.f, ECC_Visibility, Params)
+        || !CanGrab(Hit.GetComponent())) return;
+
+    DesktopHoldDistance = FMath::Max(Hit.Distance, 45.f);
+    RightHandle->GrabComponentAtLocationWithRotation(Hit.GetComponent(), Hit.BoneName, Hit.ImpactPoint, Rotation);
+    bDesktopHolding = RightHandle->GetGrabbedComponent() != nullptr;
+}
+void ANexusVRCharacter::UpdateDesktopGrab()
+{
+    auto* Component = RightHandle->GetGrabbedComponent();
+    if (!IsValid(Component) || (!IsLocallyControlled() && !HasFreshPose()))
+    {
+        ApplyDesktopGrab(false);
+        return;
+    }
+    const FVector Origin = HMD->GetComponentLocation();
+    const FRotator Rotation = IsLocallyControlled() ? GetControlRotation() : HMD->GetComponentRotation();
+    const FVector Direction = Rotation.Vector();
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(NexusDesktopHold), false, this);
+    Params.AddIgnoredActor(Component->GetOwner());
+    FHitResult Hit;
+    float Distance = DesktopHoldDistance;
+    if (GetWorld()->SweepSingleByChannel(Hit, Origin, Origin + Direction * Distance,
+        FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(10.f), Params))
+        Distance = FMath::Max(0.f, Hit.Distance);
+    RightHandle->SetTargetLocationAndRotation(Origin + Direction * Distance, Rotation);
 }
 void ANexusVRCharacter::UpdateGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle)
 {
@@ -396,7 +492,8 @@ void ANexusVRCharacter::Tick(float Delta)
     if (HasAuthority())
     {
         UpdateGrab(LeftHand,LeftHandle);
-        UpdateGrab(RightHand,RightHandle);
+        if (bDesktopHolding) UpdateDesktopGrab();
+        else UpdateGrab(RightHand,RightHandle);
     }
 }
 
