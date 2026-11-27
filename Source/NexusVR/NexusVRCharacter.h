@@ -12,6 +12,7 @@ class UPhysicsHandleComponent;
 class UInputMappingContext;
 class UInputAction;
 class UStaticMeshComponent;
+class UTextRenderComponent;
 
 USTRUCT()
 struct FNexusTrackedPose
@@ -73,6 +74,15 @@ private:
     bool bLocalLeftGrip = false;
     bool bLocalRightGrip = false;
     bool bTurnLatched = false;
+    UPROPERTY() TObjectPtr<UInputAction> MenuAction;
+    UPROPERTY() TObjectPtr<UTextRenderComponent> MenuText;
+    bool bMenuOpen = false;
+    int32 MenuIndex = 0;
+    float MenuRefresh = 0.f;
+    void ToggleMenu();
+    void RefreshMenu();
+    void ConfirmMenu();
+    int32 MenuCount() const;
     FNexusTrackedPose CapturePose() const;
     bool AcceptPose(const FNexusTrackedPose& Pose);
     void DisplayRemotePose(float Delta);
