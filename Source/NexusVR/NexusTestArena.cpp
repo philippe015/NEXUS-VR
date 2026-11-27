@@ -2,7 +2,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/StaticMeshActor.h"
+#include "NexusNetworkProp.h"
 #include "Engine/World.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -38,6 +38,7 @@ UStaticMeshComponent* ANexusTestArena::AddBlock(FName Name, FVector Position, FV
 void ANexusTestArena::BeginPlay()
 {
     Super::BeginPlay();
+    if (!HasAuthority()) return;
     SpawnProp(Cube, FVector(240,-50,104), FVector(.18), 0.8f);
     SpawnProp(Sphere, FVector(240,0,106), FVector(.22), 0.5f);
     SpawnProp(Cube, FVector(240,50,110), FVector(.25), 2.f);
@@ -45,19 +46,11 @@ void ANexusTestArena::BeginPlay()
 void ANexusTestArena::SpawnProp(UStaticMesh* Mesh, FVector Position, FVector Scale, float Mass)
 {
     if (!Mesh || !GetWorld()) return;
-    FActorSpawnParameters Params;
-    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    auto* Prop = GetWorld()->SpawnActor<AStaticMeshActor>(
-        GetActorTransform().TransformPosition(Position), GetActorRotation(), Params);
+    const FTransform Transform(GetActorRotation(),GetActorTransform().TransformPosition(Position),Scale);
+    auto* Prop=GetWorld()->SpawnActorDeferred<ANexusNetworkProp>(
+        ANexusNetworkProp::StaticClass(),Transform,nullptr,nullptr,
+        ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
     if (!Prop) return;
-    auto* Component = Prop->GetStaticMeshComponent();
-    Component->SetMobility(EComponentMobility::Movable);
-    Component->SetStaticMesh(Mesh);
-    Prop->SetActorScale3D(Scale);
-    Component->SetCollisionProfileName(TEXT("PhysicsActor"));
-    Component->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
-    Component->ComponentTags.Add(TEXT("NexusGrabbable"));
-    Component->SetSimulatePhysics(true);
-    Component->SetMassOverrideInKg(NAME_None, Mass, true);
-    Component->SetUseCCD(true);
+    Prop->Configure(Mesh==Sphere.Get(),Mass);
+    Prop->FinishSpawning(Transform);
 }
