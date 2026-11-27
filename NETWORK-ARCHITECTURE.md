@@ -1,6 +1,6 @@
 # NEXUS Distributed Network (NDN) — architecture proposée
 
-Statut : premières sources v0.1.2-dev publiées ; aucune compilation ni validation multijoueur. Les jalons ultérieurs restent à l’état de conception. Voir [guide de test LAN](MULTIPLAYER-TEST.md).
+Statut : sources v0.1.3-dev publiées ; aucune compilation ni validation multijoueur. Les jalons ultérieurs restent à l’état de conception. Voir [guide de test LAN](MULTIPLAYER-TEST.md).
 
 ## Principe
 
@@ -11,7 +11,7 @@ Chaque joueur peut volontairement héberger une partie tout en jouant (listen se
 | Jalon | Objectif |
 |---|---|
 | v0.1.2 | Partie LAN à deux joueurs, réplication de la tête et des mains — sources publiées, non testées |
-| v0.1.3 | Découverte des parties LAN puis connexion Internet (service de sessions, relais ou traversée NAT selon la solution retenue) |
+| v0.1.3 | Menu VR et découverte des parties LAN — sources publiées ; connexion Internet, relais et traversée NAT à étudier |
 | v0.1.4 | Sélection de l'hôte selon latence, stabilité réseau, débit montant et marge CPU/GPU |
 | v0.1.5 | Migration expérimentale de l'hôte via sauvegarde, élection d'un successeur et reconnexion |
 | v0.2 | Réplication par proximité, interpolation des avatars et budgets réseau |
