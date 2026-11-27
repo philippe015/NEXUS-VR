@@ -10,6 +10,24 @@ class UMotionControllerComponent;
 class UPhysicsHandleComponent;
 class UInputMappingContext;
 class UInputAction;
+class UStaticMeshComponent;
+
+USTRUCT()
+struct FNexusTrackedPose
+{
+    GENERATED_BODY()
+    UPROPERTY() FVector_NetQuantize10 Head = FVector::ZeroVector;
+    UPROPERTY() FRotator HeadRot = FRotator::ZeroRotator;
+    UPROPERTY() FVector_NetQuantize10 Left = FVector::ZeroVector;
+    UPROPERTY() FRotator LeftRot = FRotator::ZeroRotator;
+    UPROPERTY() FVector_NetQuantize10 Right = FVector::ZeroVector;
+    UPROPERTY() FRotator RightRot = FRotator::ZeroRotator;
+    UPROPERTY() FVector_NetQuantize10 Aim = FVector::ZeroVector;
+    UPROPERTY() FRotator AimRot = FRotator::ZeroRotator;
+    UPROPERTY() bool bLeftTracked = false;
+    UPROPERTY() bool bRightTracked = false;
+    UPROPERTY() bool bAimTracked = false;
+};
 
 UCLASS(Blueprintable)
 class NEXUSVR_API ANexusVRCharacter : public ACharacter
@@ -18,6 +36,7 @@ class NEXUSVR_API ANexusVRCharacter : public ACharacter
 public:
     ANexusVRCharacter();
     virtual void Tick(float DeltaSeconds) override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
     virtual void PawnClientRestart() override;
     virtual void UnPossessed() override;
@@ -43,7 +62,28 @@ protected:
     UPROPERTY(EditAnywhere, Category="VR|Comfort", meta=(ClampMin="100",ClampMax="1500")) float TeleportRange = 800.f;
     UPROPERTY(EditAnywhere, Category="VR|Interaction", meta=(ClampMin="5",ClampMax="40")) float GrabRadius = 18.f;
 private:
+    UPROPERTY(Replicated) FNexusTrackedPose NetPose;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> RemoteHead;
+    float PoseAccumulator = 0.f;
+    double LastPoseTime = -100.0;
+    double LastTurnTime = -100.0;
+    double LastTeleportTime = -100.0;
+    bool bLocalLeftGrip = false;
+    bool bLocalRightGrip = false;
     bool bTurnLatched = false;
+    FNexusTrackedPose CapturePose() const;
+    bool AcceptPose(const FNexusTrackedPose& Pose);
+    void DisplayRemotePose(float Delta);
+    bool HasFreshPose() const;
+    bool HandTracked(const UMotionControllerComponent* Hand) const;
+    void ApplySnap(float Sign);
+    void ApplyTeleport();
+    void ApplyGrip(bool bLeft, bool bPressed);
+    void SendGrip(bool bLeft, bool bPressed);
+    UFUNCTION(Server, Unreliable) void ServerPose(const FNexusTrackedPose& Pose);
+    UFUNCTION(Server, Reliable) void ServerSnap(bool bRight);
+    UFUNCTION(Server, Reliable) void ServerTeleport();
+    UFUNCTION(Server, Reliable) void ServerGrip(bool bLeft, bool bPressed);
     void MoveForward(const FInputActionValue& Value);
     void MoveRight(const FInputActionValue& Value);
     void SnapTurn(const FInputActionValue& Value);
