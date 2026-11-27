@@ -1,4 +1,8 @@
 #include "NexusVRCharacter.h"
+#include "NexusSessionSubsystem.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/GameInstance.h"
+#include "GameFramework/PlayerState.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -68,6 +72,15 @@ ANexusVRCharacter::ANexusVRCharacter()
     RemoteHead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     RemoteHead->SetOwnerNoSee(true);
     RemoteHead->SetCastShadow(false);
+    MenuText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("VRMenu"));
+    MenuText->SetupAttachment(VROrigin);
+    MenuText->SetAbsolute(true,true,false);
+    MenuText->SetHorizontalAlignment(EHTA_Center);
+    MenuText->SetVerticalAlignment(EVRTA_TextCenter);
+    MenuText->SetWorldSize(4.f);
+    MenuText->SetTextRenderColor(FColor(180,240,255));
+    MenuText->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    MenuText->SetVisibility(false);
     LeftHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("LeftHandle"));
     RightHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("RightHandle"));
 }
@@ -107,6 +120,7 @@ void ANexusVRCharacter::LoadDefaultInputAssets()
     if (!LeftGripAction) LeftGripAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_LeftGrip.IA_LeftGrip"));
     if (!RightGripAction) RightGripAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_RightGrip.IA_RightGrip"));
     if (!TeleportAction) TeleportAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_Teleport.IA_Teleport"));
+    if (!MenuAction) MenuAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_Menu.IA_Menu"));
     if (!Mapping) UE_LOG(LogTemp,Warning,TEXT("NEXUS VR: run Scripts/setup_vr_test.py before testing."));
 }
 void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
@@ -135,15 +149,17 @@ void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         E->BindAction(RightGripAction, ETriggerEvent::Completed, this, &ANexusVRCharacter::ReleaseRight);
         E->BindAction(RightGripAction, ETriggerEvent::Canceled, this, &ANexusVRCharacter::ReleaseRight);
     }
+    if (MenuAction) E->BindAction(MenuAction,ETriggerEvent::Started,this,&ANexusVRCharacter::ToggleMenu);
+    Input->BindKey(EKeys::M,IE_Pressed,this,&ANexusVRCharacter::ToggleMenu);
     if (TeleportAction) E->BindAction(TeleportAction, ETriggerEvent::Started, this, &ANexusVRCharacter::TryTeleport);
 }
 void ANexusVRCharacter::MoveForward(const FInputActionValue& V)
 {
-    if (bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
+    if (!bMenuOpen && bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
 }
 void ANexusVRCharacter::MoveRight(const FInputActionValue& V)
 {
-    if (bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw+90.f,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
+    if (!bMenuOpen && bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw+90.f,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
 }
 void ANexusVRCharacter::ResetTurn() { bTurnLatched = false; }
 void ANexusVRCharacter::SnapTurn(const FInputActionValue& V)
@@ -152,6 +168,7 @@ void ANexusVRCharacter::SnapTurn(const FInputActionValue& V)
     if (FMath::Abs(X)<0.25f) { ResetTurn(); return; }
     if (bTurnLatched || FMath::Abs(X)<0.7f) return;
     bTurnLatched = true;
+    if (bMenuOpen) { MenuIndex=(MenuIndex+(X>0.f?1:-1)+MenuCount())%MenuCount(); RefreshMenu(); return; }
     if (HasAuthority()) ApplySnap(FMath::Sign(X));
     else ServerSnap(X > 0.f);
 }
@@ -175,6 +192,7 @@ void ANexusVRCharacter::ApplySnap(float Sign)
 }
 void ANexusVRCharacter::TryTeleport()
 {
+    if (bMenuOpen) { ConfirmMenu(); return; }
     if (!RightAim->IsTracked()) return;
     if (HasAuthority()) ApplyTeleport();
     else ServerTeleport();
@@ -259,6 +277,7 @@ void ANexusVRCharacter::ReleaseLeft(){SendGrip(true,false);}
 void ANexusVRCharacter::ReleaseRight(){SendGrip(false,false);}
 void ANexusVRCharacter::SendGrip(bool bLeft, bool bPressed)
 {
+    if (bMenuOpen && bPressed) return;
     bool& bPrevious = bLeft ? bLocalLeftGrip : bLocalRightGrip;
     if (bPrevious == bPressed) return;
     bPrevious = bPressed;
@@ -342,6 +361,11 @@ void ANexusVRCharacter::Tick(float Delta)
     Super::Tick(Delta);
     if (IsLocallyControlled())
     {
+        if (bMenuOpen)
+        {
+            MenuRefresh += Delta;
+            if (MenuRefresh >= .25f) { MenuRefresh=0.f; RefreshMenu(); }
+        }
         PoseAccumulator += Delta;
         if (PoseAccumulator >= .05f)
         {
@@ -364,5 +388,63 @@ void ANexusVRCharacter::Tick(float Delta)
     {
         UpdateGrab(LeftHand,LeftHandle);
         UpdateGrab(RightHand,RightHandle);
+    }
+}
+
+int32 ANexusVRCharacter::MenuCount() const
+{
+    const auto* GI=GetGameInstance();
+    const auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
+    return 4+(S?FMath::Min(5,S->Results().Num()):0);
+}
+void ANexusVRCharacter::ToggleMenu()
+{
+    if (!IsLocallyControlled()) return;
+    bMenuOpen=!bMenuOpen;
+    MenuText->SetVisibility(bMenuOpen);
+    if (!bMenuOpen) return;
+    SendGrip(true,false); SendGrip(false,false);
+    MenuIndex=0;
+    const FRotator Facing(0,HMD->GetComponentRotation().Yaw,0);
+    MenuText->SetWorldLocationAndRotation(HMD->GetComponentLocation()+Facing.Vector()*150.f,
+        FRotator(0,Facing.Yaw+180.f,0));
+    RefreshMenu();
+}
+void ANexusVRCharacter::RefreshMenu()
+{
+    auto* GI=GetGameInstance();
+    auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
+    if (!S) return;
+    MenuIndex=FMath::Clamp(MenuIndex,0,MenuCount()-1);
+    FString Text=TEXT("NEXUS VR | MULTIJOUEUR\n");
+    if (const auto* PS=GetPlayerState())
+        Text+=FString::Printf(TEXT("%s | %.0f ms\n"),*PS->GetPlayerName(),PS->GetPingInMilliseconds());
+    Text+=S->GetStatus()+TEXT("\n\n");
+    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU")};
+    const auto& R=S->Results();
+    for (int32 I=0;I<FMath::Min(5,R.Num());++I)
+    {
+        FString Owner=R[I].Session.OwningUserName.Left(24);
+        Owner.ReplaceInline(TEXT("\n"),TEXT(" "));
+        Owner.ReplaceInline(TEXT("\r"),TEXT(" "));
+        Items.Add(FString::Printf(TEXT("REJOINDRE %s | %d ms"),*Owner,R[I].PingInMs));
+    }
+    for (int32 I=0;I<Items.Num();++I)
+        Text+=(I==MenuIndex?TEXT("> "):TEXT("  "))+Items[I]+TEXT("\n");
+    Text+=TEXT("\nStick droit : choix | A : OK | B : fermer");
+    MenuText->SetText(FText::FromString(Text));
+}
+void ANexusVRCharacter::ConfirmMenu()
+{
+    auto* GI=GetGameInstance();
+    auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
+    if (MenuIndex==3) { ToggleMenu(); return; }
+    if (!S || S->IsBusy()) return;
+    switch (MenuIndex)
+    {
+        case 0: S->Solo(); break;
+        case 1: S->Host(); break;
+        case 2: S->Find(); break;
+        default: S->Join(MenuIndex-4); break;
     }
 }
