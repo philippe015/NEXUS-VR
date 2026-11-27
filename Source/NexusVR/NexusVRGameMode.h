@@ -9,4 +9,5 @@ class NEXUSVR_API ANexusVRGameMode : public AGameModeBase
     GENERATED_BODY()
 public:
     ANexusVRGameMode();
+    virtual void PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
 };
