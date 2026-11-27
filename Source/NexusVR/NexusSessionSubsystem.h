@@ -40,7 +40,7 @@ private:
     double LastAdvertiseAt = 0;
     double LastSearchAt = 0;
     void SetTelemetry(FOnlineSessionSettings& Settings) const;
-    void PublishTelemetry(double Now);
+    void PublishTelemetry();
     void OnUpdate(FName Name, bool bOk);
     bool Prepare();
     void ClearDelegates();
