@@ -8,7 +8,22 @@
 - Meta Quest 3 connecté au PC avec Quest Link ou Air Link. Choisir le runtime OpenXR actif (Meta Quest Link, ou SteamVR pour le test correspondant), puis lancer la session PCVR. Un seul runtime actif à la fois.
 - Cloner le dépôt ou télécharger les sources. Ouvrir NexusVR.uproject et accepter la compilation si proposée. En cas d'échec, générer les fichiers Visual Studio via le menu contextuel du .uproject et compiler NexusVREditor / Development Editor / Win64.
 
-## Créer les ressources de test dans l'éditeur
+
+## Démarrage accéléré v0.1.1-dev (nouvelle méthode)
+
+Les étapes manuelles de la section suivante restent une solution de secours. La nouvelle méthode génère une salle de 16 × 16 m en C++, une table, trois objets physiques et deux repères de mains. Elle utilise un mode de jeu natif sans Blueprint obligatoire. La génération et la compilation n'ont pas été exécutées dans Unreal Engine.
+
+1. Compiler le projet sous UE 5.6 avec Visual Studio 2022 et ouvrir l'éditeur. Si le niveau par défaut n'existe pas encore, ouvrir un niveau vide. Vérifier que Python Editor Script Plugin et Editor Scripting Utilities sont actifs.
+2. Sauvegarder tout travail en cours. Dans la console Python de l'éditeur, exécuter (adapter le chemin) :
+   `py "C:/NEXUS-VR/Scripts/setup_vr_test.py"`
+3. Vérifier que /Game/NexusVR/Maps/VRTest et /Game/NexusVR/Input/IMC_NexusVR sont créés, ainsi que six Input Actions. Le script ne remplace pas les assets existants ; si une exécution échoue après création partielle, contrôler et corriger les assets générés avant de relancer.
+4. Fermer puis relancer l'éditeur pour que le runtime OpenXR découvre le contexte d'entrée déclaré dans DefaultInput.ini. Vérifier Project Settings > Engine > Enhanced Input > Default Mapping Contexts (IMC_NexusVR). La classe native ajoute le contexte au joueur. En cas d'absence de commandes, inspecter les logs OpenXR et les clés du contexte dans l'éditeur.
+5. Ouvrir VRTest, vérifier le mode de jeu NexusVRGameMode, puis lancer VR Preview avec le Quest 3 connecté au PC. La téléportation est autorisée sur le sol explicitement marqué NexusTestFloor même sans navmesh ; les autres surfaces nécessitent une projection de navigation. Les grips analogiques saisissent à 55 % et relâchent sous 35 %.
+6. Les sphères des mains sont de simples repères, pas des mains animées. Le terrain n'est pas encore photoréaliste. Vérifier les collisions, l'éclairage, les commandes et la fluidité, notamment le déplacement physique room-scale non résolu.
+
+Le package Windows ne pourra être construit qu'après génération et sauvegarde du niveau et des assets, compilation et test. Aucun installateur n'est fourni à ce stade.
+
+## Créer les ressources de test dans l'éditeur (méthode manuelle de secours)
 
 1. Créer un niveau Basic, l'enregistrer sous /Game/Maps/VRTest. Ajouter un PlayerStart dont la capsule ne traverse pas le sol. Ajouter une Nav Mesh Bounds Volume couvrant le sol, construire la navigation et vérifier avec P.
 2. Créer un Blueprint dérivé de NexusVRCharacter nommé BP_NexusVRCharacter. Dans Class Defaults, conserver Smooth Movement désactivé pour le premier essai. Les composants LeftHand et RightHand représentent les poses des contrôleurs : ajouter à chacun un Static Mesh (par exemple une petite sphère, sans collision) comme repère visuel. Aucune animation de doigts n'est fournie.
@@ -47,7 +62,7 @@ Pour les axes de déplacement, ajouter un Dead Zone de 0.2. Si nécessaire, inve
 | Perte de suivi | Relâchement de l'objet |
 | Fluidité | Relever stat unit et stat fps, viser 72 Hz sans promettre le résultat |
 
-Limites connues : pas de recentrage de la capsule sur le déplacement physique room-scale, pas de prévisualisation de téléportation, pas de garde complète contre les obstacles à hauteur de tête, pas de retour haptique, pas de vrais modèles de mains ni terrain final. Rester dans une aire de test dégagée. Ces points doivent être traités avant distribution publique.
+Limites connues : pas de recentrage de la capsule sur le déplacement physique room-scale, pas de prévisualisation de téléportation, pas de garde complète contre les obstacles à hauteur de tête, pas de retour haptique, pas de vrais modèles de mains (repères sphériques seulement) ni terrain final. Rester dans une aire de test dégagée. Ces points doivent être traités avant distribution publique.
 
 ## Compilation et packaging
 
