@@ -1,0 +1,61 @@
+# NEXUS VR - Windows UE 5.6 build helper. Run from a normal PowerShell session.
+[CmdletBinding()]
+param(
+    [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.6',
+    [ValidateSet('Check','Editor','Package')][string]$Stage = 'Check',
+    [string]$Output = ''
+)
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$project = Join-Path $root 'NexusVR.uproject'
+$build = Join-Path $EngineRoot 'Engine\Build\BatchFiles\Build.bat'
+$uat = Join-Path $EngineRoot 'Engine\Build\BatchFiles\RunUAT.bat'
+$editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor.exe'
+$versionFile = Join-Path $EngineRoot 'Engine\Build\Build.version'
+foreach ($file in @($project,$build,$uat,$editor,$versionFile)) {
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+        throw "Missing required file: $file. Install Unreal Engine 5.6 and check -EngineRoot."
+    }
+}
+$version = Get-Content -LiteralPath $versionFile -Raw | ConvertFrom-Json
+if ($version.MajorVersion -ne 5 -or $version.MinorVersion -ne 6) {
+    throw 'This prototype requires Unreal Engine 5.6.'
+}
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Install Visual Studio 2022 with C++ game development.' }
+$vs = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+if (-not $vs) { throw 'Visual Studio 2022 C++ tools not found.' }
+Write-Host "UE $($version.MajorVersion).$($version.MinorVersion).$($version.PatchVersion) | VS: $vs"
+if ($Stage -eq 'Check') { Write-Host 'Prerequisites found. Windows SDK and toolchain compatibility will be checked by UBT.'; return }
+$logDir = Join-Path $root 'Saved\NexusBuild'
+New-Item -Path $logDir -ItemType Directory -Force | Out-Null
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+function Invoke-NexusTool([string]$Tool,[string[]]$ToolArgs,[string]$LogFile) {
+    & $Tool @ToolArgs 2>&1 | Tee-Object -FilePath $LogFile
+    if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE). Log: $LogFile" }
+}
+if ($Stage -eq 'Editor') {
+    Invoke-NexusTool $build @('NexusVREditor','Win64','Development',"-Project=$project",'-WaitMutex') (Join-Path $logDir "Editor-$stamp.log")
+    Write-Host 'Editor build succeeded. Open NexusVR.uproject and generate the assets using Scripts/setup_vr_test.py before packaging.'
+    return
+}
+$required = @('Content\NexusVR\Maps\VRTest.umap','Content\NexusVR\Input\IMC_NexusVR.uasset')
+foreach ($action in @('IA_MoveForward','IA_MoveRight','IA_Turn','IA_LeftGrip','IA_RightGrip','IA_Teleport','IA_Menu')) {
+    $required += "Content\NexusVR\Input\$action.uasset"
+}
+foreach ($rel in $required) {
+    if (-not (Test-Path -LiteralPath (Join-Path $root $rel) -PathType Leaf)) { throw "Missing asset $rel. Generate and save assets in Unreal Editor first." }
+}
+if (-not $Output) { $Output = Join-Path $root "Saved\NexusPackages\$stamp" }
+$Output = [IO.Path]::GetFullPath($Output)
+if (Test-Path -LiteralPath $Output) {
+    if (-not (Test-Path -LiteralPath $Output -PathType Container) -or @(Get-ChildItem -LiteralPath $Output -Force).Count -gt 0) {
+        throw 'Choose a new or empty package output directory.'
+    }
+}
+New-Item -ItemType Directory -Path $Output -Force | Out-Null
+Invoke-NexusTool $uat @('BuildCookRun',"-project=$project",'-noP4','-platform=Win64','-clientconfig=Development','-build','-cook','-stage','-pak','-archive',"-archivedirectory=$Output",'-unattended','-utf8output','-map=/Game/NexusVR/Maps/VRTest') (Join-Path $logDir "Package-$stamp.log")
+$exe = @(Get-ChildItem -LiteralPath $Output -Recurse -File -Filter 'NexusVR.exe')
+if ($exe.Count -eq 0) { throw 'Packaging returned successfully but NexusVR.exe was not found.' }
+Write-Host 'Package generated. Runtime and headset validation are still required.'
+$exe | Select-Object -ExpandProperty FullName
