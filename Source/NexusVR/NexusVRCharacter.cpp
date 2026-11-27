@@ -93,7 +93,7 @@ void ANexusVRCharacter::PawnClientRestart()
     RightHand->SetComponentTickEnabled(true);
     RightAim->SetComponentTickEnabled(true);
     if (UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled())
-        UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::Floor);
+        UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::LocalFloor);
     if (auto* PC = Cast<APlayerController>(GetController()))
         if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
             if (Mapping) { Sub->RemoveMappingContext(Mapping); Sub->AddMappingContext(Mapping, 0); }
