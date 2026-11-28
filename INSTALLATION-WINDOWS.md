@@ -1,6 +1,6 @@
 # NEXUS VR v0.1.6 — préversion Windows 11 x64
 
-**Statut : scripts de fabrication publiés, installateur non construit et non testé sous Windows.**
+**Statut** — Installateur Win64 fabriqué avec Unreal Engine 5.9.0 (CL 60738873). Installation, chargement des deux cartes sans casque et désinstallation vérifiés sur le poste de développement. La recette hors ligne sur un poste Windows 11 sans outils de développement reste à terminer.
 
 ## Fabrication (sur une machine Windows, pas Manjaro)
 Installer Unreal Engine 5.9.0, Visual Studio 2022 avec les outils C++ pour jeux et le SDK Windows compatible, Git, GitHub CLI (uniquement pour publier) et [Inno Setup 6.3+](https://jrsoftware.org/isdl.php). Vérifier que les versions du SDK et de MSVC sont acceptées par UnrealBuildTool. Prévoir suffisamment d'espace disque. Utiliser un clone propre du dépôt, ne pas effacer un projet de développement existant.
@@ -11,7 +11,7 @@ cd NEXUS-VR
 .\Scripts\Build-WindowsInstaller.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9"
 ```
 
-Le script fabrique le paquet Win64 Development avec les cartes VRTest et NexusCity, puis utilise Inno Setup pour créer NEXUS-VR-Setup.exe, SHA256SUMS.txt et build-info.json dans Saved/NexusWindowsRelease/<date>. Les scripts n'ont pas encore été exécutés sous Windows. Toute erreur doit être corrigée avant diffusion. Si Inno Setup est installé ailleurs, passer -InnoCompiler avec le chemin absolu de ISCC.exe.
+Le script fabrique le paquet Win64 Development avec les cartes VRTest et NexusCity, puis utilise Inno Setup pour créer `NEXUS-VR-Setup.exe`, `SHA256SUMS.txt` et `build-info.json` dans `Saved/NexusWindowsRelease/<date>`. Le paramètre `-Output` permet de choisir un autre dossier. Si Inno Setup est installé ailleurs, passer `-InnoCompiler` avec le chemin absolu de `ISCC.exe`.
 
 ## Installation et recette
 Sur Windows 11 x64, vérifier le SHA-256 du fichier et exécuter NEXUS-VR-Setup.exe. Il installe le paquet complet, propose un raccourci Bureau, crée deux entrées du menu Démarrer et une désinstallation. Le programme demande les droits administrateur pour installer dans Program Files et installer le redistribuable Microsoft Visual C++ x64 fourni par le staging Win64. La fabrication échoue si ce redistribuable est absent du paquet. L'installateur de test n'est pas signé : vérifier la provenance et le hachage; ne pas désactiver les protections Windows.
