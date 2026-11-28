@@ -573,12 +573,12 @@ void ANexusVRCharacter::RefreshMenu()
     const auto& R=S->Results();
     for (int32 I=0;I<FMath::Min(5,R.Num());++I)
     {
-        FString Owner=R[I].Session.OwningUserName.Left(24);
-        Owner.ReplaceInline(TEXT("\n"),TEXT(" "));
-        Owner.ReplaceInline(TEXT("\r"),TEXT(" "));
+        FString HostName=R[I].Session.OwningUserName.Left(24);
+        HostName.ReplaceInline(TEXT("\n"),TEXT(" "));
+        HostName.ReplaceInline(TEXT("\r"),TEXT(" "));
         const int32 Score=S->CandidateScore(R[I]);
         const FString Label=Score<0?TEXT("score ?"):FString::Printf(TEXT("%d/100"),Score);
-        Items.Add(FString::Printf(TEXT("%s | %d ms | %s"),*Owner,R[I].PingInMs,*Label));
+        Items.Add(FString::Printf(TEXT("%s | %d ms | %s"),*HostName,R[I].PingInMs,*Label));
     }
     for (int32 I=0;I<Items.Num();++I)
         Text+=(I==MenuIndex?TEXT("> "):TEXT("  "))+Items[I]+TEXT("\n");
