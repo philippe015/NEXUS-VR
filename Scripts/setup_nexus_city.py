@@ -40,6 +40,7 @@ def material(name, settings):
     if not result:
         raise RuntimeError(f"Cannot create {path}")
     edit = unreal.MaterialEditingLibrary
+    edit.set_material_usage(result, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     props = unreal.MaterialProperty
     tint = edit.create_material_expression(result, unreal.MaterialExpressionConstant3Vector, -600, 0)
     tint.set_editor_property("constant", unreal.LinearColor(*color, 1))
