@@ -36,8 +36,8 @@ function Invoke-NexusTool([string]$Tool,[string[]]$ToolArgs,[string]$LogFile) {
     & $Tool @ToolArgs 2>&1 | Tee-Object -FilePath $LogFile
     if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE). Log: $LogFile" }
 }
+$editorArgs = @('NexusVREditor','Win64','Development',"-Project=$project",'-WaitMutex') + $ubtArgs
 if ($Stage -eq 'Editor') {
-    $editorArgs = @('NexusVREditor','Win64','Development',"-Project=$project",'-WaitMutex') + $ubtArgs
     Invoke-NexusTool $build $editorArgs (Join-Path $logDir "Editor-$stamp.log")
     Write-Host 'Editor build succeeded. Open NexusVR.uproject and generate the assets using Scripts/setup_vr_test.py before packaging.'
     return
@@ -60,7 +60,9 @@ New-Item -ItemType Directory -Path $Output -Force | Out-Null
 # The cook commandlet uses the fixed reserved-thread count. Reserving all logical
 # cores leaves Unreal's minimum of one local shader worker on this workstation.
 $cookArgs = "-ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=$([Environment]::ProcessorCount)"
-Invoke-NexusTool $uat @('BuildCookRun',"-project=$project",'-noP4','-platform=Win64','-clientconfig=Development','-build','-cook','-stage','-pak','-prereqs','-archive',"-archivedirectory=$Output",'-unattended','-utf8output','-MapsToCook=/Game/NexusVR/Maps/VRTest+/Game/NexusVR/Maps/NexusCity',"-UbtArgs=$($ubtArgs -join ' ')","-AdditionalCookerOptions=$cookArgs") (Join-Path $logDir "Package-$stamp.log")
+# UAT applies UbtArgs to the game target but omits them for the editor target.
+Invoke-NexusTool $build $editorArgs (Join-Path $logDir "Editor-$stamp.log")
+Invoke-NexusTool $uat @('BuildCookRun',"-project=$project",'-noP4','-platform=Win64','-clientconfig=Development','-build','-skipbuildeditor','-cook','-stage','-pak','-prereqs','-archive',"-archivedirectory=$Output",'-unattended','-utf8output','-MapsToCook=/Game/NexusVR/Maps/VRTest+/Game/NexusVR/Maps/NexusCity',"-UbtArgs=$($ubtArgs -join ' ')","-AdditionalCookerOptions=$cookArgs") (Join-Path $logDir "Package-$stamp.log")
 $exe = @(Get-ChildItem -LiteralPath $Output -Recurse -File -Filter 'NexusVR.exe')
 if ($exe.Count -eq 0) { throw 'Packaging returned successfully but NexusVR.exe was not found.' }
 Write-Host 'Package generated. Runtime and headset validation are still required.'
