@@ -3,7 +3,8 @@
 param(
     [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.9',
     [ValidateSet('Check','Editor','Package')][string]$Stage = 'Check',
-    [string]$Output = ''
+    [string]$Output = '',
+    [ValidateRange(1,2)][int]$MaxParallelActions = 1
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -27,6 +28,7 @@ $vs = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsof
 if (-not $vs) { throw 'Visual Studio 2022 C++ tools not found.' }
 Write-Host "UE $($version.MajorVersion).$($version.MinorVersion).$($version.PatchVersion) | VS: $vs"
 if ($Stage -eq 'Check') { Write-Host 'Prerequisites found. Windows SDK and toolchain compatibility will be checked by UBT.'; return }
+$ubtArgs = @("-MaxParallelActions=$MaxParallelActions",'-NoUBA','-NoUBALocal')
 $logDir = Join-Path $root 'Saved\NexusBuild'
 New-Item -Path $logDir -ItemType Directory -Force | Out-Null
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
@@ -35,7 +37,8 @@ function Invoke-NexusTool([string]$Tool,[string[]]$ToolArgs,[string]$LogFile) {
     if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE). Log: $LogFile" }
 }
 if ($Stage -eq 'Editor') {
-    Invoke-NexusTool $build @('NexusVREditor','Win64','Development',"-Project=$project",'-WaitMutex','-MaxParallelActions=2','-NoUBA','-NoUBALocal') (Join-Path $logDir "Editor-$stamp.log")
+    $editorArgs = @('NexusVREditor','Win64','Development',"-Project=$project",'-WaitMutex') + $ubtArgs
+    Invoke-NexusTool $build $editorArgs (Join-Path $logDir "Editor-$stamp.log")
     Write-Host 'Editor build succeeded. Open NexusVR.uproject and generate the assets using Scripts/setup_vr_test.py before packaging.'
     return
 }
@@ -54,7 +57,10 @@ if (Test-Path -LiteralPath $Output) {
     }
 }
 New-Item -ItemType Directory -Path $Output -Force | Out-Null
-Invoke-NexusTool $uat @('BuildCookRun',"-project=$project",'-noP4','-platform=Win64','-clientconfig=Development','-build','-cook','-stage','-pak','-prereqs','-archive',"-archivedirectory=$Output",'-unattended','-utf8output','-MapsToCook=/Game/NexusVR/Maps/VRTest+/Game/NexusVR/Maps/NexusCity','-UbtArgs=-MaxParallelActions=2 -NoUBA -NoUBALocal') (Join-Path $logDir "Package-$stamp.log")
+# The cook commandlet uses the fixed reserved-thread count. Reserving all logical
+# cores leaves Unreal's minimum of one local shader worker on this workstation.
+$cookArgs = "-ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=$([Environment]::ProcessorCount)"
+Invoke-NexusTool $uat @('BuildCookRun',"-project=$project",'-noP4','-platform=Win64','-clientconfig=Development','-build','-cook','-stage','-pak','-prereqs','-archive',"-archivedirectory=$Output",'-unattended','-utf8output','-MapsToCook=/Game/NexusVR/Maps/VRTest+/Game/NexusVR/Maps/NexusCity',"-UbtArgs=$($ubtArgs -join ' ')","-AdditionalCookerOptions=$cookArgs") (Join-Path $logDir "Package-$stamp.log")
 $exe = @(Get-ChildItem -LiteralPath $Output -Recurse -File -Filter 'NexusVR.exe')
 if ($exe.Count -eq 0) { throw 'Packaging returned successfully but NexusVR.exe was not found.' }
 Write-Host 'Package generated. Runtime and headset validation are still required.'

@@ -3,7 +3,8 @@
 param(
     [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.9',
     [string]$InnoCompiler = '',
-    [string]$Output = ''
+    [string]$Output = '',
+    [ValidateRange(1,2)][int]$MaxParallelActions = 1
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Windows build host required.' }
@@ -32,7 +33,7 @@ try {
     if (Test-Path -LiteralPath $Output) { throw 'Choose a new output directory.' }
     New-Item -ItemType Directory -Path $Output | Out-Null
     $package = Join-Path $Output 'Package'
-    & (Join-Path $PSScriptRoot 'Build-NexusVR.ps1') -Stage Package -EngineRoot $EngineRoot -Output $package
+    & (Join-Path $PSScriptRoot 'Build-NexusVR.ps1') -Stage Package -EngineRoot $EngineRoot -Output $package -MaxParallelActions $MaxParallelActions
     $roots = @(Get-ChildItem -LiteralPath $package -Recurse -File -Filter 'NexusVR.exe' | Where-Object {
         (Test-Path -LiteralPath (Join-Path $_.DirectoryName 'Engine') -PathType Container) -and
         (Test-Path -LiteralPath (Join-Path $_.DirectoryName 'NexusVR') -PathType Container)

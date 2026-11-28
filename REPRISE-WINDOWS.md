@@ -43,7 +43,9 @@ Lire [AGENTS.md](AGENTS.md) et [INSTALLATION-WINDOWS.md](INSTALLATION-WINDOWS.md
 
 ## Compiler et fabriquer
 
-Fermer Unreal Editor avant de compiler. Garder `-MaxParallelActions=2 -NoUBA -NoUBALocal`, limiter la charge des shaders et surveiller RAM, CPU, température et VRAM. Si l’éditeur était ouvert pour Codex, le relancer après la compilation avec `-ModelContextProtocolStartServer -ModelContextProtocolPort=8000` et vérifier que le MCP du bon projet répond.
+Fermer Unreal Editor avant de compiler. Sur le poste de 16 Go, les scripts lancent une action UBT à la fois par défaut. Le paramètre `-MaxParallelActions 2` permet de passer à deux si les mesures le permettent. UBA et UBALocal sont désactivés dans les deux cas. La commande de cuisson réserve les cœurs logiques pour limiter la compilation locale des shaders à un travailleur sur ce poste. Vérifier le nombre de travailleurs dans le journal de cuisson sous 5.9. Surveiller RAM, CPU, température et VRAM. Si l’éditeur était ouvert pour Codex, le relancer après la compilation avec `-ModelContextProtocolStartServer -ModelContextProtocolPort=8000` et vérifier que le MCP du bon projet répond.
+
+Sur ce poste, les variables utilisateur `UE-LocalDataCachePath` et `UE-ZenDataPath` pointent respectivement vers `D:\UnrealCache\DDC` et `D:\UnrealCache\Zen`. Relancer les outils ouverts avant ce réglage et contrôler le chemin réellement utilisé dans les premières lignes `LogZenServiceInstance` et `LogDerivedDataCache` du journal Unreal. Le fichier d’échange Windows reste géré automatiquement.
 
 ```powershell
 .\Scripts\Build-WindowsInstaller.ps1 -EngineRoot $engine
