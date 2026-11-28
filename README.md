@@ -7,14 +7,14 @@ Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 - Windows 11 x64, Meta Quest 3, OpenXR.
 - Exploration immersive, interactions physiques, environnement photoréaliste.
 - C++ / Blueprints, optimisation prioritaire de la fluidité.
-- Installateur Windows prévu : NEXUS-VR-Setup.exe.
+- Installateur Windows de test : scripts de fabrication et de publication disponibles ([guide Windows](INSTALLATION-WINDOWS.md)). Aucun EXE construit ou validé à ce stade.
 - Les versions publiques validées seront publiées dans [Releases](https://github.com/philippe015/NEXUS-VR/releases).
 
 ## Site et suivi
 [Site du projet](https://philippe015.github.io/NEXUS-VR/) · [Feuille de route](ROADMAP.md) · [Signalement des anomalies](https://github.com/philippe015/NEXUS-VR/issues).
 
 ## Compilation et validation Windows
-[Procédure de validation v0.1.5-dev](VALIDATION-WINDOWS.md) · [Script PowerShell de compilation](Scripts/Build-NexusVR.ps1). Le module indépendant de classement a été revérifié (17 assertions réussies). La migration automatique reste suspendue à la recette du prototype.
+[Procédure de validation Windows](VALIDATION-WINDOWS.md) · [Script PowerShell de compilation](Scripts/Build-NexusVR.ps1). Le module indépendant de classement a été revérifié (17 assertions réussies). La migration automatique reste suspendue à la recette du prototype.
 
 ## Développement
 Le prototype OpenXR comprend une arène de 16 × 16 m, la téléportation, la rotation par crans et la saisie physique avec les contrôleurs. Les scripts Python de préparation créent les cartes manquantes et préservent les cartes existantes.
