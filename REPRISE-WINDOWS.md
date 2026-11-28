@@ -23,6 +23,8 @@ Si le moteur vient d’une distribution binaire, relever sa provenance dans le g
 
 Installer les outils C++ x86/x64 de Visual Studio 2022 17.14 et un SDK Windows accepté par le moteur 5.9.0 retenu, puis Inno Setup 6.3 ou plus récent. Vérifier la sélection finale avec le Turnkey et l’UnrealBuildTool de ce moteur. Le moteur 5.8.4 local indique le SDK 10.0.22621.0 comme version principale. [Composants Visual Studio Build Tools](https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-build-tools?view=vs-2022)
 
+Lors de la seconde vérification, Inno Setup **6.7.3** était installé et `ISCC.exe` répondait. Visual Studio 2022 Community était installé, mais `vswhere` ne trouvait les composants C++ x86/x64 que dans Build Tools 2019 et le dossier des bibliothèques du SDK Windows était absent. Le chemin `D:\UnrealEngine\UE_5.9` était absent. Le manifeste Epic et le `Build.version` du moteur trouvé sous `D:\Epic Games\UE_5.8` indiquaient **5.8.4, CL 58902052**.
+
 Utiliser Windows 11 x64, Unreal Engine **5.9.0** avec le support Win64, Visual Studio 2022 avec les outils C++ x64 et la charge de développement de jeux, un Windows SDK accepté par UnrealBuildTool et Inno Setup 6.3 ou plus récent. Installer Git et, pour publier, GitHub CLI. Vérifier la version réelle du moteur dans `Engine\Build\Build.version`. Utiliser un clone propre pour la fabrication et un poste ou une machine virtuelle Windows propre, sans Unreal Engine, pour la recette d’installation hors ligne.
 
 ```powershell
