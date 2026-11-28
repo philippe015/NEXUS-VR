@@ -6,6 +6,7 @@
 - Après une fermeture pour compilation, redémarrer l’éditeur avec `-ModelContextProtocolStartServer -ModelContextProtocolPort=8000`. Vérifier d’abord si une instance du bon projet répond déjà. Confirmer la reconnexion MCP et le niveau actif.
 - Lors d’un changement de carte via MCP, terminer l’appel d’inspection ou de sauvegarde avant de charger la carte suivante. Une référence Python à un paquet de l’ancien niveau peut empêcher son nettoyage et provoquer l’arrêt de l’éditeur.
 - Tester le parcours réel. Documenter la plateforme, le mode, le matériel et les limites. Les essais Linux sans casque ne valident ni le paquet Windows, ni le casque, ni le LAN. Mesurer les temps de trame réels avant d’annoncer 72 ou 90 Hz.
+- Pour la préversion Windows, vérifier l’empreinte de l’installateur existant et exécuter la recette hors ligne sur un Windows 11 propre avant de publier. Vérifier l’édition avant de retenir Windows Sandbox. Demander l’accord de l’utilisateur avant toute activation de fonctionnalité système ou tout redémarrage. Conserver la mémoire virtuelle automatique sur l’Acer Nitro. Consigner les résultats de Meta Quest Link et SteamVR séparément.
 - Pour chaque étape validée, actualiser le README, la feuille de route et le site GitHub Pages dans `docs/`. Publier les captures réelles et un commit explicatif en français avec un push ordinaire. Vérifier les fichiers indexés. Garder hors de Git les identifiants, données personnelles, binaires compilés, caches, journaux et sauvegardes locales.
 
 Auteur du projet : Philou Cyberpunk.

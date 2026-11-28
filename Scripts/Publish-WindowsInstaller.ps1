@@ -27,7 +27,19 @@ if ($LASTEXITCODE -ne 0 -or $comparison -notin @('identical','ahead')) { throw '
 # Avoid overwriting or reusing an existing tag.
 $tags = & gh api "repos/$repo/git/matching-refs/tags/$Tag" --jq '.[].ref'
 if ($LASTEXITCODE -ne 0 -or @($tags) -contains "refs/tags/$Tag") { throw 'Tag already exists or could not be checked. Choose a new test number.' }
-$notes='Experimental Win64 Development build. Desktop installation, launch and uninstall manually confirmed by publisher. OpenXR, Quest 3, LAN and performance are not validated. Installer is not code-signed. SHA256 and exact source commit attached.'
+$notes=@"
+Preversion NEXUS VR $($info.version) pour Windows 11 x64. Installation hors ligne,
+lancement et desinstallation verifies sur un Windows sans outils de developpement.
+
+## Installation
+
+1. Telecharger NEXUS-VR-Setup.exe et SHA256SUMS.txt.
+2. Comparer l'empreinte SHA-256 du fichier avec SHA256SUMS.txt. L'installateur de test est non signe.
+3. Lancer NEXUS-VR-Setup.exe. Le redistribuable Visual C++ x64 est inclus.
+4. Ouvrir **Nexus City - Desktop** depuis le menu Demarrer. Utiliser ZQSD et la souris.
+
+Les essais Meta Quest 3, OpenXR, SteamVR, LAN et performances sont suivis separement.
+"@
 & gh release create $Tag $setup $sums $meta --repo $repo --target $info.commit --title "NEXUS VR $Tag" --prerelease --notes $notes
 if ($LASTEXITCODE -ne 0) { throw 'Release creation failed. Check GitHub before retrying; do not overwrite assets.' }
 & gh release view $Tag --repo $repo --json url,isPrerelease,assets

@@ -8,7 +8,7 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 | v0.1.6-dev | Pavillon 03 accessible, intérieur éclairé, course solo, saut et accroupissement au clavier | Validé en solo sous Linux dans l’éditeur |
 | v0.1.6-dev | Prérequis et version des cartes pour Windows 11 x64 | UE 5.9.0 CL 60738873, SDK validé avec Turnkey 5.9 et cible éditeur compilée avec MSVC v143 |
 | v0.1.6-dev | Matériaux instanciés de Nexus City dans le paquet Win64 | Onze matériaux vérifiés dans le niveau, cuisson réussie et chargement en D3D12 sans avertissement ISM. Recette de diffusion en attente |
-| v0.1.6-dev | Installation et parcours Nexus City en AZERTY sur l’Acer Nitro | 11 essais utilisateur réussis le 28 novembre 2026. Recette hors ligne sur Windows 11 sans outils de développement en attente avant la préversion |
+| v0.1.6-dev | Installation et parcours Nexus City en AZERTY sur l’Acer Nitro | 11 essais utilisateur réussis le 28 novembre 2026. La recette hors ligne requiert un autre environnement Windows 11 propre, car Windows Sandbox est indisponible sur l’édition Famille du poste |
 | v0.2 | Terrain exploratoire, matériaux PBR et éclairage | Planifié |
 | v0.3 | Portes, outils, inventaire physique | Planifié |
 | v0.4 | Véhicules et cockpits | Planifié |

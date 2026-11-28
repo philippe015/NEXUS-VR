@@ -2,7 +2,7 @@
 
 Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 
-**Téléchargement Windows** — L’installateur corrigé est construit. La préversion GitHub attend la recette hors ligne sur un poste Windows 11 sans outils de développement. [Guide de recette](INSTALLATION-WINDOWS.md#recette-hors-ligne-et-clavier-azerty)
+**Téléchargement Windows** — L’installateur corrigé est construit. La préversion GitHub attend la recette hors ligne sur un Windows 11 sans outils de développement. L’Acer utilise l’édition Famille, où Windows Sandbox est indisponible. [Guide de recette](INSTALLATION-WINDOWS.md#recette-hors-ligne-et-clavier-azerty)
 
 **Statut v0.1.6-dev** — Nexus City jouable sans casque dans l’éditeur Linux. Le jeu Win64 a compilé et les deux cartes ont passé la cuisson sous Unreal Engine 5.9.0. La recette Windows de diffusion et les essais Quest 3 restent à terminer.
 

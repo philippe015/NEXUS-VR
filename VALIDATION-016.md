@@ -22,6 +22,12 @@ SHA-256 de l’installateur vérifié localement : `f546ba2f7cdfcff207817c19726
 
 La [recette hors ligne sur Windows 11 sans Unreal Engine ni Visual Studio](INSTALLATION-WINDOWS.md#recette-hors-ligne-et-clavier-azerty) reste à réaliser avant la publication de `v0.1.6-windows-test.1`. Les [essais Meta Quest 3 avec Meta Quest Link et SteamVR](INSTALLATION-WINDOWS.md#recette-quest-3-et-openxr) restent à réaliser séparément.
 
+## Contrôle de l’environnement pour la recette hors ligne
+
+L’Acer Nitro AN515-58 exécute **Windows 11 Famille 26H2**, build **26300.10075**. Un hyperviseur est actif et la fonctionnalité `VirtualMachinePlatform` est activée. L’inventaire Windows ne propose pas `Containers-DisposableClientVM` et aucun client Windows Sandbox n’a été détecté. Cette édition ne prend pas en charge Windows Sandbox. [Éditions prises en charge par Microsoft](https://learn.microsoft.com/en-us/windows/security/threat-protection/windows-sandbox/windows-sandbox-overview)
+
+Le fichier d’échange est géré automatiquement (19 634 Mio alloués lors du contrôle). Aucun environnement isolé n’a démarré. Le redistribuable Visual C++, les raccourcis, les deux cartes, le rendu D3D12 et la désinstallation **restent à vérifier sur un Windows propre**. Les essais OpenXR avec Meta Quest Link et SteamVR restent à réaliser sur le casque.
+
 ## Validation antérieure dans l’éditeur Linux
 
 Le 28 novembre 2026, le projet principal a compilé sous Unreal Engine 5.9.0 sur Manjaro Linux avec la cible `NexusVREditor Linux Development`. L’éditeur était fermé. UnrealBuildTool a confirmé la limite de deux tâches et marqué les quatre actions `[NoUba]` avec `-MaxParallelActions=2 -NoUBA -NoUBALocal`. Après relance, MCP a renvoyé `/Game/NexusVR/Maps/NexusCity` et le journal a confirmé deux travailleurs de shaders.

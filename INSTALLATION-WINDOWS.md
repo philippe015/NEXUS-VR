@@ -38,6 +38,10 @@ if ((Get-FileHash -LiteralPath '.\NEXUS-VR-Setup.exe' -Algorithm SHA256).Hash -n
 
 Noter le résultat distinct de l’installation, du lancement depuis le raccourci et de la désinstallation, et conserver les journaux de ces opérations. La recette est à faire avec le réseau coupé jusqu’à la fin.
 
+Sur une édition compatible, configurer Windows Sandbox avec le réseau désactivé et le GPU virtualisé si disponible. Partager uniquement le dossier de transfert en lecture seule et prévoir un dossier distinct pour récupérer les preuves avant la fermeture de l’environnement. Sur un PC propre ou une autre VM Windows 11, appliquer la même recette avec le réseau déconnecté. [Configuration Windows Sandbox](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file)
+
+Relever la version du redistribuable Visual C++ x64 avant et après l’installation et son code de sortie dans le journal Inno Setup. Vérifier les raccourcis **Nexus City - Desktop** et **VRTest - OpenXR**. Pour vérifier le rendu de VRTest sans casque, lancer aussi `NexusVR.exe /Game/NexusVR/Maps/VRTest -nohmd` depuis le dossier installé. Conserver une capture et le journal de chaque chargement. Si D3D12 échoue, relever l’adaptateur détecté et l’erreur du journal. En cas de limitation du GPU virtualisé, reporter la vérification du rendu sur un poste propre doté d’un GPU compatible.
+
 Ouvrir **Nexus City - Desktop** depuis le menu Démarrer. Sélectionner le clavier français AZERTY dans Windows. Vérifier Z et S pour avancer et reculer, Q et D pour se déplacer latéralement, la souris pour orienter la vue, le clic gauche maintenu pour saisir puis relâcher un module, Maj gauche pour courir, Espace pour sauter et Ctrl gauche pour s’accroupir. Entrer à pied dans le pavillon 03 depuis le trottoir nord. Contrôler les surfaces en béton et titane et les accents cyan et ambre à l’extérieur et à l’intérieur. Fermer le jeu, désinstaller et vérifier le retrait du jeu et des raccourcis ainsi que la conservation des sauvegardes.
 
 ## Recette Quest 3 et OpenXR
