@@ -25,6 +25,9 @@ Sur Windows 11 x64, le moteur installé correspond à la version d’enregistrem
 ## Développement
 Le prototype OpenXR comprend une arène de 16 × 16 m, la téléportation, la rotation par crans et la saisie physique avec les contrôleurs. Les scripts Python de préparation créent les cartes manquantes et préservent les cartes existantes.
 
+### v0.1.7 — préparation VR
+La branche [`vr-0.1.7`](https://github.com/philippe015/NEXUS-VR/tree/vr-0.1.7) prépare les essais Meta Quest 3/OpenXR et SteamVR. L’audit des fonctionnalités existantes, la matrice de recette casque et le collecteur de diagnostics sont dans [VR-ROADMAP-017.md](VR-ROADMAP-017.md). Aucun essai casque ni objectif 72/90 FPS n’est déclaré validé. Le mode AZERTY/souris de v0.1.6 reste une non-régression obligatoire.
+
 ### Essayer Nexus City
 
 Ouvrir `/Game/NexusVR/Maps/NexusCity` dans Unreal Editor 5.9 et lancer **Jouer**. Sans casque, utiliser **ZQSD** pour se déplacer et la **souris** pour viser. Maintenir le **clic gauche** sur un module de l’atelier pour le saisir, puis relâcher le bouton pour le lâcher. Les touches **W** et **A** fonctionnent aussi pour les claviers QWERTY. En solo, maintenir **Maj gauche** pour courir, appuyer sur **Espace** pour sauter et maintenir **Ctrl gauche** pour s’accroupir. Le pavillon 03 de Nexus City est accessible à pied depuis le trottoir nord. [Rapport technique v0.1.6](VALIDATION-016.md).
