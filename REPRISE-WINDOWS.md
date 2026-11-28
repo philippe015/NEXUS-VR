@@ -25,6 +25,8 @@ Installer les outils C++ x86/x64 de Visual Studio 2022 17.14 et un SDK Windows a
 
 Lors de la seconde vérification, Inno Setup **6.7.3** était installé et `ISCC.exe` répondait. Visual Studio 2022 Community était installé, mais `vswhere` ne trouvait les composants C++ x86/x64 que dans Build Tools 2019 et le dossier des bibliothèques du SDK Windows était absent. Le chemin `D:\UnrealEngine\UE_5.9` était absent. Le manifeste Epic et le `Build.version` du moteur trouvé sous `D:\Epic Games\UE_5.8` indiquaient **5.8.4, CL 58902052**.
 
+Après installation des composants, Visual Studio 2022 Community **17.14.37906.3** fournit MSVC v143 x64 (`cl.exe` **19.44.35230.0**). Le contrôle Turnkey sous **5.8.4**, exécuté avec le projet du clone isolé, sélectionne le SDK **10.0.22621.0** et retourne **Win64 Valid**. Une recherche sur le disque D: et dans les manifestes Epic n’a retrouvé aucun éditeur 5.9 Preview 2. La comparaison des changelists, le contrôle Win64 sous 5.9 et les essais des cartes restent en attente de ce moteur.
+
 Utiliser Windows 11 x64, Unreal Engine **5.9.0** avec le support Win64, Visual Studio 2022 avec les outils C++ x64 et la charge de développement de jeux, un Windows SDK accepté par UnrealBuildTool et Inno Setup 6.3 ou plus récent. Installer Git et, pour publier, GitHub CLI. Vérifier la version réelle du moteur dans `Engine\Build\Build.version`. Utiliser un clone propre pour la fabrication et un poste ou une machine virtuelle Windows propre, sans Unreal Engine, pour la recette d’installation hors ligne.
 
 ```powershell

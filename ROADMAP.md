@@ -6,7 +6,7 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 |---|---|---|
 | v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — éditeur Linux compilé et essais PC sans casque validés, OpenXR à vérifier |
 | v0.1.6-dev | Pavillon 03 accessible, intérieur éclairé, course solo, saut et accroupissement au clavier | Validé en solo sous Linux dans l’éditeur |
-| v0.1.6-dev | Prérequis et version des cartes pour Windows 11 x64 | Audit effectué. Moteur 5.9.0 et chaîne Win64 à préparer avant la fabrication |
+| v0.1.6-dev | Prérequis et version des cartes pour Windows 11 x64 | MSVC v143 installé et SDK validé sous 5.8.4. Moteur 5.9 et recette Windows en attente |
 | v0.2 | Terrain exploratoire, matériaux PBR et éclairage | Planifié |
 | v0.3 | Portes, outils, inventaire physique | Planifié |
 | v0.4 | Véhicules et cockpits | Planifié |

@@ -15,7 +15,7 @@ Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 
 ## Compilation et validation Windows
 
-Sur Windows 11 x64, les en-têtes de Nexus City et de VRTest ont été vérifiés dans un clone isolé. Les deux cartes ont été enregistrées avec Unreal Engine 5.9.0 (CL 60738873). La rétrogradation vers le moteur 5.8.4 installé est écartée. Turnkey signale aussi l’absence de SDK Win64 valide. La fabrication reprend avec un moteur 5.9.0 correspondant et les outils décrits dans le [guide de reprise Windows](REPRISE-WINDOWS.md).
+Sur Windows 11 x64, les en-têtes de Nexus City et de VRTest ont été vérifiés dans un clone isolé. Les deux cartes ont été enregistrées avec Unreal Engine 5.9.0 (CL 60738873). La rétrogradation vers le moteur 5.8.4 installé est écartée. Le SDK Win64 10.0.22621.0 est désormais validé par Turnkey sous 5.8.4. Sa validation sous 5.9 reste à faire. La fabrication reprend avec un moteur 5.9.0 correspondant et les outils décrits dans le [guide de reprise Windows](REPRISE-WINDOWS.md).
 
 [Procédure de validation Windows](VALIDATION-WINDOWS.md) · [Script PowerShell de compilation](Scripts/Build-NexusVR.ps1). Le module indépendant de classement a été revérifié (17 assertions réussies). La migration automatique reste suspendue à la recette du prototype.
 
