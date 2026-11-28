@@ -40,7 +40,7 @@ Ne pas intervertir deux runtimes dans une même exécution. Capturer l'état du 
 
 ## Capture de diagnostics
 
-`Scripts/Collect-VRDiagnostics.ps1` collecte en lecture seule les versions Windows, GPU/driver, mémoire, chemins du runtime OpenXR actif, processus NEXUS VR et journaux accessibles. Les rapports peuvent contenir des chemins personnels : garder le dossier de sortie local, l'examiner et retirer les données sensibles avant tout partage. Il ne change ni runtime, ni paramètres système, ni sauvegarde.
+`Scripts/Collect-VRDiagnostics.ps1` collecte en lecture seule les versions Windows/moteur, CPU, GPU/driver, mémoire et espace disque si accessibles, température GPU via `nvidia-smi`, zones thermiques ACPI si exposées, manifeste du runtime OpenXR actif, processus NEXUS VR et journaux accessibles. Les mesures absentes sont signalées dans le rapport. Les rapports peuvent contenir des chemins personnels : garder le dossier de sortie local, l'examiner et retirer les données sensibles avant tout partage. Il ne change ni runtime, ni paramètres système, ni sauvegarde.
 
 ## Critères de sortie v0.1.7
 

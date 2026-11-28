@@ -4,7 +4,7 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 
 | Version | Objectifs | État |
 |---|---|---|
-| v0.1.7 | Préparation VR OpenXR, Quest 3 et SteamVR | Branche `vr-0.1.7` créée. Audit et protocole prêts; aucune compatibilité casque ni cadence 72/90 Hz déclarée. Voir [plan VR](VR-ROADMAP-017.md) |
+| v0.1.7 | Meta Quest 3, OpenXR et SteamVR; mains et prises physiques; locomotion et interactions du pavillon 03; confort et mesures | Branche `vr-0.1.7` publiée. Audit, matrice de recette et collecteur (syntaxe vérifiée, exécution à valider) ajoutés. Casque, portes, contrôleurs et cadences 72/90 Hz restent à valider réellement. Voir [plan VR](VR-ROADMAP-017.md) |
 | v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — éditeur Linux compilé et essais PC sans casque validés, OpenXR à vérifier |
 | v0.1.6-dev | Pavillon 03 accessible, intérieur éclairé, course solo, saut et accroupissement au clavier | Validé en solo sous Linux dans l’éditeur |
 | v0.1.6-dev | Prérequis et version des cartes pour Windows 11 x64 | UE 5.9.0 CL 60738873, SDK validé avec Turnkey 5.9 et cible éditeur compilée avec MSVC v143 |

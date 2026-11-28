@@ -1,5 +1,15 @@
 # Développement de NEXUS VR
 
+## Autorisation de développement autonome
+
+- L’utilisateur autorise les analyses, modifications de code et documentation, sauvegardes Git, tests non destructifs, compilations surveillées, commits et push ordinaires sur les branches de développement NEXUS VR. Avancer sans confirmation intermédiaire pour ces opérations courantes.
+- Cette autorisation n’inclut pas l’activation ou la modification importante de fonctionnalités Windows, l’installation/désinstallation système, un redémarrage, une opération destructive sur données/sauvegardes, ni les essais physiques nécessitant le casque. Demander l’accord de l’utilisateur pour ces étapes.
+- Ne jamais contourner une stratégie d’exécution, une protection, un contrôle d’accès ou une revue automatique. Si un script ou un outil est bloqué, ne pas utiliser de mode `Bypass`; chercher une vérification statique ou une alternative autorisée et documenter le blocage.
+- Pour v0.1.7, conserver les cartes originales, les sauvegardes, l’installateur v0.1.6 et sa copie historique. Expérimenter sur le code ou dans une copie isolée; ne pas écraser de carte pour les essais VR.
+- Une compilation au maximum à la fois, `-MaxParallelActions=1` par défaut sur 16 Go. Vérifier moteur et SDK, fermer l’éditeur et surveiller RAM, mémoire engagée, CPU, GPU, VRAM, températures et espace disque avant et pendant le travail. Ne pas démarrer de compilation lourde si la surveillance requise est inaccessible; arrêter proprement si les seuils de saturation sont atteints.
+- Ne pas annoncer la compatibilité Quest/OpenXR/SteamVR, l’installation hors ligne, une interaction ou une cadence de 72/90 Hz sans preuve réelle adaptée. Les résultats sur casque doivent être réalisés par une personne disposant du casque; les seuils FPS demandent des mesures dans le runtime réel.
+- Les commits et push de développement sont autorisés. Ne créer aucune release ou étiquette stable sans les recettes physiques et hors ligne requises et sans empreintes vérifiées. Pour chaque étape documentée, actualiser README, ROADMAP et `docs/` si le site présente cette étape.
+
 - Le moteur cible est Unreal Engine 5.9.0. Sur la station Manjaro, vérifier `Engine/Build/Build.version` sous `/mnt/disque4/UnrealEngine/5.6`. Garder les parcours Windows 11 x64, OpenXR et Quest 3 dans le périmètre de validation.
 - Travailler par étapes reproductibles. Vérifier le niveau et le projet actifs via MCP avant de modifier des ressources. Faire une copie des cartes avant les interventions risquées, préserver les sauvegardes et demander confirmation avant toute opération destructive.
 - Compiler avec l’éditeur fermé. Sur Windows avec 16 Go de RAM, utiliser `-MaxParallelActions=1 -NoUBA -NoUBALocal`. Sous Unreal Engine 5.9.0, UBT peut conserver l’exécuteur local UBA avec `-NoUBA`. Sur ce parcours Windows, cet exécuteur est autorisé avec l’interception et l’exécution distante désactivées. Vérifier les options et le journal UBT. Plafonner les travailleurs de shaders, surveiller RAM, CPU, GPU, températures, VRAM et espace disque, et arrêter proprement la fabrication en cas de saturation. Exécuter les tâches lourdes successivement.
