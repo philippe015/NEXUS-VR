@@ -36,10 +36,5 @@ Name: "{group}\VRTest - OpenXR"; Filename: "{app}\NexusVR.exe"; Parameters: "/Ga
 Name: "{group}\Uninstall NEXUS VR"; Filename: "{uninstallexe}"
 Name: "{commondesktop}\Nexus City - Desktop"; Filename: "{app}\NexusVR.exe"; Parameters: "/Game/NexusVR/Maps/NexusCity -nohmd"; WorkingDir: "{app}"; Tasks: desktopicon
 [Run]
-Filename: "{app}\Engine\Extras\Redist\en-us\UEPrereqSetup_x64.exe"; Parameters: "/quiet /norestart"; StatusMsg: "Installing Unreal Engine prerequisites..."; Flags: waituntilterminated; Check: HasPrereq
+Filename: "{app}\Engine\Extras\Redist\en-us\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing Microsoft Visual C++ x64 runtime..."; Flags: waituntilterminated
 Filename: "{app}\NexusVR.exe"; Parameters: "/Game/NexusVR/Maps/NexusCity -nohmd"; Description: "Launch Nexus City (desktop)"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent runasoriginaluser
-[Code]
-function HasPrereq: Boolean;
-begin
-  Result := FileExists(ExpandConstant('{app}\Engine\Extras\Redist\en-us\UEPrereqSetup_x64.exe'));
-end;

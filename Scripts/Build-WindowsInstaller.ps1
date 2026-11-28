@@ -39,6 +39,10 @@ try {
     })
     if ($roots.Count -ne 1) { throw 'Expected exactly one complete staged game with root launcher, Engine and NexusVR directories.' }
     $gameRoot = $roots[0].DirectoryName
+    $runtime = Join-Path $gameRoot 'Engine\Extras\Redist\en-us\vc_redist.x64.exe'
+    if (-not (Test-Path -LiteralPath $runtime -PathType Leaf)) {
+        throw 'The UE 5.9.0 Win64 package did not stage the required Visual C++ x64 redistributable.'
+    }
     $containers = @(Get-ChildItem -LiteralPath (Join-Path $gameRoot 'NexusVR') -Recurse -File | Where-Object { $_.Extension -in @('.pak','.ucas') })
     if ($containers.Count -eq 0) { throw 'Cooked game containers not found.' }
     $iss = Join-Path $root 'Installer\NexusVR.iss'

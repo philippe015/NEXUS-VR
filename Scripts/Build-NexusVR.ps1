@@ -18,8 +18,8 @@ foreach ($file in @($project,$build,$uat,$editor,$versionFile)) {
     }
 }
 $version = Get-Content -LiteralPath $versionFile -Raw | ConvertFrom-Json
-if ($version.MajorVersion -ne 5 -or $version.MinorVersion -ne 9) {
-    throw 'This prototype requires Unreal Engine 5.9.'
+if ($version.MajorVersion -ne 5 -or $version.MinorVersion -ne 9 -or $version.PatchVersion -ne 0) {
+    throw 'This prototype requires Unreal Engine 5.9.0.'
 }
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Install Visual Studio 2022 with C++ game development.' }
