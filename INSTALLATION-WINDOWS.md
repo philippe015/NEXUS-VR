@@ -1,6 +1,6 @@
 # NEXUS VR v0.1.6 — préversion Windows 11 x64
 
-**Statut** — Installateur Win64 fabriqué avec Unreal Engine 5.9.0 (CL 60738873). Installation, chargement des deux cartes sans casque et désinstallation vérifiés sur le poste de développement. La recette hors ligne sur un poste Windows 11 sans outils de développement reste à terminer.
+**Statut** — Installateur Win64 corrigé fabriqué avec Unreal Engine 5.9.0 (CL 60738873). Les deux cartes se chargent en D3D12 sans casque dans son paquet. La recette d’installation hors ligne et les commandes AZERTY restent à valider avec cet installateur.
 
 ## Fabrication (sur une machine Windows, pas Manjaro)
 Installer Unreal Engine 5.9.0, Visual Studio 2022 avec les outils C++ pour jeux et le SDK Windows compatible, Git, GitHub CLI (uniquement pour publier) et [Inno Setup 6.3+](https://jrsoftware.org/isdl.php). Vérifier que les versions du SDK et de MSVC sont acceptées par UnrealBuildTool. Prévoir suffisamment d'espace disque. Utiliser un clone propre du dépôt, ne pas effacer un projet de développement existant.
@@ -22,6 +22,12 @@ Tester sur Windows :
 - chargement de VRTest et NexusCity; journaux, absence de crash;
 - ensuite, séparément, OpenXR et Quest 3 via un runtime PCVR valide;
 - multijoueur LAN et performances sur matériel réel.
+
+### Recette hors ligne et clavier AZERTY
+
+Préparer un PC ou une VM Windows 11 x64 sans Unreal Engine ni outils de développement, avec un affichage compatible D3D12. Copier ensemble l’installateur, `SHA256SUMS.txt` et `build-info.json`, vérifier l’empreinte, puis déconnecter le réseau avant l’installation. Relever le modèle du GPU, la version de Windows et le code retour du redistribuable Visual C++ inclus.
+
+Ouvrir **Nexus City - Desktop** depuis le menu Démarrer. Sélectionner le clavier français AZERTY dans Windows. Vérifier Z et S pour avancer et reculer, Q et D pour se déplacer latéralement, la souris pour orienter la vue, le clic gauche maintenu pour saisir puis relâcher un module, Maj gauche pour courir, Espace pour sauter et Ctrl gauche pour s’accroupir. Entrer à pied dans le pavillon 03 depuis le trottoir nord. Contrôler les surfaces en béton et titane et les accents cyan et ambre à l’extérieur et à l’intérieur. Fermer le jeu, désinstaller et vérifier le retrait du jeu et des raccourcis ainsi que la conservation des sauvegardes.
 
 ## Recette Quest 3 et OpenXR
 
