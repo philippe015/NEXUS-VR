@@ -2,7 +2,7 @@
 
 Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 
-**Téléchargement Windows** — Le nouvel installateur est construit. La préversion GitHub attend la recette AZERTY et l’installation hors ligne sur un poste sans outils de développement. [Guide de recette](INSTALLATION-WINDOWS.md#recette-hors-ligne-et-clavier-azerty)
+**Téléchargement Windows** — L’installateur corrigé est construit. La préversion GitHub attend la recette hors ligne sur un poste Windows 11 sans outils de développement. [Guide de recette](INSTALLATION-WINDOWS.md#recette-hors-ligne-et-clavier-azerty)
 
 **Statut v0.1.6-dev** — Nexus City jouable sans casque dans l’éditeur Linux. Le jeu Win64 a compilé et les deux cartes ont passé la cuisson sous Unreal Engine 5.9.0. La recette Windows de diffusion et les essais Quest 3 restent à terminer.
 
@@ -10,6 +10,7 @@ Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 - Exploration immersive, interactions physiques, environnement photoréaliste.
 - C++ / Blueprints, optimisation prioritaire de la fluidité.
 - Le paquet Win64 corrigé a chargé Nexus City et VRTest en D3D12 sans casque sur l’Acer Nitro. Les journaux ne signalent plus d’usage ISM manquant pour les matériaux de Nexus City.
+- Le 28 novembre 2026, l’utilisateur a confirmé les 11 essais Windows 11 sur son Acer Nitro, dont l’installation, le parcours AZERTY et le pavillon 03. [Rapport v0.1.6](VALIDATION-016.md#validation-utilisateur-sous-windows-11--28-novembre-2026)
 - Les versions publiques validées seront publiées dans [Releases](https://github.com/philippe015/NEXUS-VR/releases).
 
 ## Site et suivi

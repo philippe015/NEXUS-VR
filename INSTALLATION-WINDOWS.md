@@ -1,6 +1,6 @@
 # NEXUS VR v0.1.6 — préversion Windows 11 x64
 
-**Statut** — Installateur Win64 corrigé fabriqué avec Unreal Engine 5.9.0 (CL 60738873). Les deux cartes se chargent en D3D12 sans casque dans son paquet. La recette d’installation hors ligne et les commandes AZERTY restent à valider avec cet installateur.
+**Statut** — Installateur Win64 corrigé fabriqué avec Unreal Engine 5.9.0 (CL 60738873). L’utilisateur a validé l’installation, les commandes AZERTY et Nexus City sur son Acer Nitro. La recette sur un Windows 11 sans outils de développement reste à réaliser. [Résultats du 28 novembre 2026](VALIDATION-016.md)
 
 ## Fabrication (sur une machine Windows, pas Manjaro)
 Installer Unreal Engine 5.9.0, Visual Studio 2022 avec les outils C++ pour jeux et le SDK Windows compatible, Git, GitHub CLI (uniquement pour publier) et [Inno Setup 6.3+](https://jrsoftware.org/isdl.php). Vérifier que les versions du SDK et de MSVC sont acceptées par UnrealBuildTool. Prévoir suffisamment d'espace disque. Utiliser un clone propre du dépôt, ne pas effacer un projet de développement existant.
@@ -27,11 +27,24 @@ Tester sur Windows :
 
 Préparer un PC ou une VM Windows 11 x64 sans Unreal Engine ni outils de développement, avec un affichage compatible D3D12. Copier ensemble l’installateur, `SHA256SUMS.txt` et `build-info.json`, vérifier l’empreinte, puis déconnecter le réseau avant l’installation. Relever le modèle du GPU, la version de Windows et le code retour du redistribuable Visual C++ inclus.
 
+Pour le candidat `811db5f`, la commande suivante vérifie le fichier copié avant de lancer la recette.
+
+```powershell
+$expected = 'f546ba2f7cdfcff207817c19726140f88abed76e9a28bb5541f97519acce14de'
+if ((Get-FileHash -LiteralPath '.\NEXUS-VR-Setup.exe' -Algorithm SHA256).Hash -ne $expected) {
+    throw 'Empreinte SHA-256 incorrecte.'
+}
+```
+
+Noter le résultat distinct de l’installation, du lancement depuis le raccourci et de la désinstallation, et conserver les journaux de ces opérations. La recette est à faire avec le réseau coupé jusqu’à la fin.
+
 Ouvrir **Nexus City - Desktop** depuis le menu Démarrer. Sélectionner le clavier français AZERTY dans Windows. Vérifier Z et S pour avancer et reculer, Q et D pour se déplacer latéralement, la souris pour orienter la vue, le clic gauche maintenu pour saisir puis relâcher un module, Maj gauche pour courir, Espace pour sauter et Ctrl gauche pour s’accroupir. Entrer à pied dans le pavillon 03 depuis le trottoir nord. Contrôler les surfaces en béton et titane et les accents cyan et ambre à l’extérieur et à l’intérieur. Fermer le jeu, désinstaller et vérifier le retrait du jeu et des raccourcis ainsi que la conservation des sauvegardes.
 
 ## Recette Quest 3 et OpenXR
 
 Ces essais se font avec le paquet installé sur le PC Windows. Ils complètent la recette sans casque et disposent de leurs propres résultats.
+
+Pour chaque passage, relever le SHA-256 du paquet, la version du runtime OpenXR actif, la version de SteamVR le cas échéant et le mode de connexion du Quest 3. Vérifier le runtime actif avant chaque lancement, puis confirmer sa sélection dans le journal de VRTest. État des deux passages PCVR pour `811db5f` : à réaliser.
 
 1. Connecter le Quest 3 via Quest Link ou Air Link, préparer les contrôleurs et relever le runtime OpenXR actif dans le journal du jeu.
 2. Lancer **VRTest – OpenXR** depuis le menu Démarrer. Vérifier le rendu dans les deux yeux, le suivi de la tête et des mains et la hauteur au sol. En cas d’écran noir, conserver le journal et le résultat observé pour chaque œil.
