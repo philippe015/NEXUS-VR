@@ -4,6 +4,25 @@ Le projet de référence est [philippe015/NEXUS-VR](https://github.com/philippe0
 
 ## Préparer le poste
 
+### Audit Windows du 28 novembre 2026
+
+Le clone isolé du commit `f7963dc` dans le répertoire de compilation a servi à lire les en-têtes binaires de `NexusCity.umap` et `VRTest.umap`. Les deux paquets indiquent **5.9.0, CL 60738873, branche `++UE5+Release-5.9`** pour le moteur d’enregistrement et le moteur compatible. Le fichier `Build.version` du moteur Windows installé indique **5.8.4, CL 58902052**. Les cartes sont écartées du parcours 5.8.4 conformément aux [règles de compatibilité des paquets Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/versioning-of-assets-and-packages-in-unreal-engine). Cette vérification a été faite en lecture seule, sans chargement des cartes dans l’éditeur.
+
+Turnkey a été exécuté avec `-command=VerifySdk -platform=Win64 -unattended -nocompile`. La commande s’est terminée avec un code zéro et un état Win64 **Invalid**, avec les champs `Current_Sdk` et `Current_AutoSdk` vides. L’inventaire a trouvé Visual Studio Build Tools **2019** uniquement, ainsi que Git, Git LFS et GitHub CLI. Inno Setup n’a été trouvé ni dans le PATH, ni dans les emplacements usuels et le registre. Le redistribuable Visual C++ x64 est présent dans le moteur 5.8.4. Vérifier sa présence dans le paquet fabriqué avec le moteur 5.9.0.
+
+Sur Manjaro, relever la version, la provenance et les éventuels écarts locaux du moteur sans toucher aux sauvegardes du projet.
+
+```bash
+engine=/mnt/disque4/UnrealEngine/5.6
+cat "$engine/Engine/Build/Build.version"
+git -C "$engine" rev-parse HEAD
+git -C "$engine" status --short
+```
+
+Si le moteur vient d’une distribution binaire, relever sa provenance dans le gestionnaire qui l’a installé. Chercher la distribution Windows 5.9.0 correspondant au relevé. Pour un moteur compilé ou une révision absente du Launcher, récupérer la révision source identifiée avec un compte Epic lié à GitHub et compiler son équivalent Windows, en reportant les modifications locales pertinentes relevées sur Manjaro. Utiliser `Setup.bat`, `GenerateProjectFiles.bat` et la cible `UnrealEditor Win64 Development`, avec les limites de compilation ci-dessous. Comparer les fichiers `Build.version` et vérifier le chargement réel des deux cartes dans un nouveau clone avant de fabriquer l’installateur. [Procédure Epic de compilation du moteur](https://dev.epicgames.com/documentation/unreal-engine/building-unreal-engine-from-source?lang=en-US)
+
+Installer les outils C++ x86/x64 de Visual Studio 2022 17.14 et un SDK Windows accepté par le moteur 5.9.0 retenu, puis Inno Setup 6.3 ou plus récent. Vérifier la sélection finale avec le Turnkey et l’UnrealBuildTool de ce moteur. Le moteur 5.8.4 local indique le SDK 10.0.22621.0 comme version principale. [Composants Visual Studio Build Tools](https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-build-tools?view=vs-2022)
+
 Utiliser Windows 11 x64, Unreal Engine **5.9.0** avec le support Win64, Visual Studio 2022 avec les outils C++ x64 et la charge de développement de jeux, un Windows SDK accepté par UnrealBuildTool et Inno Setup 6.3 ou plus récent. Installer Git et, pour publier, GitHub CLI. Vérifier la version réelle du moteur dans `Engine\Build\Build.version`. Utiliser un clone propre pour la fabrication et un poste ou une machine virtuelle Windows propre, sans Unreal Engine, pour la recette d’installation hors ligne.
 
 ```powershell
