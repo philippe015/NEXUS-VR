@@ -29,6 +29,12 @@
 #include "NavigationSystem.h"
 #include "PhysicsEngine/PhysicsHandleComponent.h"
 
+namespace
+{
+    constexpr float WalkSpeed = 160.f;
+    constexpr float SprintSpeed = 340.f;
+}
+
 ANexusVRCharacter::ANexusVRCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -39,7 +45,9 @@ ANexusVRCharacter::ANexusVRCharacter()
     GetCapsuleComponent()->InitCapsuleSize(34.f, 88.f);
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = false;
-    GetCharacterMovement()->MaxWalkSpeed = 160.f;
+    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+    GetCharacterMovement()->MaxWalkSpeedCrouched = 100.f;
+    GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
     VROrigin = CreateDefaultSubobject<USceneComponent>(TEXT("VROrigin"));
     VROrigin->SetupAttachment(GetCapsuleComponent());
     VROrigin->SetRelativeLocation(FVector(0,0,-88.f));
@@ -114,6 +122,7 @@ void ANexusVRCharacter::UnPossessed()
         if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
             if (Mapping) Sub->RemoveMappingContext(Mapping);
     ApplyGrip(true,false); ApplyGrip(false,false); ResetTurn();
+    StopDesktopSprint();
     bDesktopHolding = false;
     bLocalLeftGrip = bLocalRightGrip = false;
     Super::UnPossessed();
@@ -169,6 +178,12 @@ void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAxis(TEXT("NexusLookPitch"), this, &ANexusVRCharacter::LookPitch);
     Input->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ANexusVRCharacter::PressDesktopGrab);
     Input->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ANexusVRCharacter::ReleaseDesktopGrab);
+    Input->BindKey(EKeys::LeftShift, IE_Pressed, this, &ANexusVRCharacter::StartDesktopSprint);
+    Input->BindKey(EKeys::LeftShift, IE_Released, this, &ANexusVRCharacter::StopDesktopSprint);
+    Input->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ANexusVRCharacter::StartDesktopJump);
+    Input->BindKey(EKeys::SpaceBar, IE_Released, this, &ANexusVRCharacter::StopJumping);
+    Input->BindKey(EKeys::LeftControl, IE_Pressed, this, &ANexusVRCharacter::StartDesktopCrouch);
+    Input->BindKey(EKeys::LeftControl, IE_Released, this, &ANexusVRCharacter::StopDesktopCrouch);
     if (TeleportAction) E->BindAction(TeleportAction, ETriggerEvent::Started, this, &ANexusVRCharacter::TryTeleport);
 }
 void ANexusVRCharacter::MoveForward(const FInputActionValue& V)
@@ -192,6 +207,29 @@ void ANexusVRCharacter::LookYaw(float Value)
 void ANexusVRCharacter::LookPitch(float Value)
 {
     if (bDesktopControls) AddControllerPitchInput(Value);
+}
+void ANexusVRCharacter::StartDesktopSprint()
+{
+    // A speed change needs movement prediction before enabling it for remote clients.
+    if (bDesktopControls && !bMenuOpen && GetNetMode() == NM_Standalone)
+        GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+}
+void ANexusVRCharacter::StopDesktopSprint()
+{
+    if (bDesktopControls && GetNetMode() == NM_Standalone)
+        GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+void ANexusVRCharacter::StartDesktopJump()
+{
+    if (bDesktopControls && !bMenuOpen) Jump();
+}
+void ANexusVRCharacter::StartDesktopCrouch()
+{
+    if (bDesktopControls && !bMenuOpen) Crouch();
+}
+void ANexusVRCharacter::StopDesktopCrouch()
+{
+    if (bDesktopControls) UnCrouch();
 }
 void ANexusVRCharacter::MoveRight(const FInputActionValue& V)
 {
@@ -509,6 +547,9 @@ void ANexusVRCharacter::ToggleMenu()
     bMenuOpen=!bMenuOpen;
     MenuText->SetVisibility(bMenuOpen);
     if (!bMenuOpen) return;
+    StopDesktopSprint();
+    StopDesktopCrouch();
+    ReleaseDesktopGrab();
     SendGrip(true,false); SendGrip(false,false);
     MenuIndex=0;
     const FRotator Facing(0,HMD->GetComponentRotation().Yaw,0);

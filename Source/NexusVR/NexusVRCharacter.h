@@ -126,6 +126,11 @@ private:
     void WalkRight(float Value);
     void LookYaw(float Value);
     void LookPitch(float Value);
+    void StartDesktopSprint();
+    void StopDesktopSprint();
+    void StartDesktopJump();
+    void StartDesktopCrouch();
+    void StopDesktopCrouch();
     void PressDesktopGrab();
     void ReleaseDesktopGrab();
     void ApplyDesktopGrab(bool bPressed);

@@ -4,7 +4,8 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 
 | Version | Objectifs | État |
 |---|---|---|
-| v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — v0.1.5-dev : reprise volontaire, sources Unreal non compilées |
+| v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — éditeur Linux compilé et essais PC sans casque validés, OpenXR à vérifier |
+| v0.1.6-dev | Pavillon 03 accessible, intérieur éclairé, course solo, saut et accroupissement au clavier | Validé en solo sous Linux dans l’éditeur |
 | v0.2 | Terrain exploratoire, matériaux PBR et éclairage | Planifié |
 | v0.3 | Portes, outils, inventaire physique | Planifié |
 | v0.4 | Véhicules et cockpits | Planifié |

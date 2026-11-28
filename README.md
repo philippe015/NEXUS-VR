@@ -2,7 +2,7 @@
 
 Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 
-**Statut : v0.1.5-dev — éditeur Linux compilé sous Unreal Engine 5.9.0, avec une première ville jouable sans casque. La validation Windows et Quest 3 reste à faire.**
+**Statut : v0.1.6-dev — éditeur Linux compilé sous Unreal Engine 5.9.0, avec une première ville jouable sans casque. La validation Windows et Quest 3 reste à faire.**
 
 - Windows 11 x64, Meta Quest 3, OpenXR.
 - Exploration immersive, interactions physiques, environnement photoréaliste.
@@ -21,7 +21,7 @@ Le prototype OpenXR comprend une arène de 16 × 16 m, la téléportation, la ro
 
 ### Essayer Nexus City
 
-Ouvrir `/Game/NexusVR/Maps/NexusCity` dans Unreal Editor 5.9 et lancer **Jouer**. Sans casque, utiliser **ZQSD** pour se déplacer et la **souris** pour viser. Maintenir le **clic gauche** sur un module de l’atelier pour le saisir, puis relâcher le bouton pour le lâcher. Les touches **W** et **A** fonctionnent aussi pour les claviers QWERTY.
+Ouvrir `/Game/NexusVR/Maps/NexusCity` dans Unreal Editor 5.9 et lancer **Jouer**. Sans casque, utiliser **ZQSD** pour se déplacer et la **souris** pour viser. Maintenir le **clic gauche** sur un module de l’atelier pour le saisir, puis relâcher le bouton pour le lâcher. Les touches **W** et **A** fonctionnent aussi pour les claviers QWERTY. En solo, maintenir **Maj gauche** pour courir, appuyer sur **Espace** pour sauter et maintenir **Ctrl gauche** pour s’accroupir. Le pavillon 03 de Nexus City est accessible à pied depuis le trottoir nord. [Rapport technique v0.1.6](VALIDATION-016.md).
 
 Une fois le paquet Windows construit, la commande prévue pour lancer la ville sans casque est `Scripts/Start-NexusVR.ps1 -Exe <chemin-vers-NexusVR.exe> -Mode Solo -SoloMap NexusCity -Desktop`. Les sessions LAN et les points de reprise existants utilisent la carte `VRTest`.
 
