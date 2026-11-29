@@ -29,6 +29,10 @@ def load_specs():
 def main():
     specs = load_specs()
     assert {action for action, _, _ in specs} == EXPECTED_ACTIONS
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert 'get_editor_property("default_key_mappings")' in source
+    assert 'get_editor_property("mappings")' in source
+    assert 'identity in seen' in source
     for action, keys, _ in specs:
         profiles = {key.split("_", 1)[0] for key in keys}
         assert profiles == {"OculusTouch", "ValveIndex"}, (action, profiles)

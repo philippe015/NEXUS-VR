@@ -44,7 +44,7 @@ Ne pas intervertir deux runtimes dans une même exécution. Capturer l'état du 
 
 ## État de l'intégration Unreal
 
-Le moteur 5.9.0 CL 60738873 est installé. Aucun outil MCP Unreal n'est exposé dans la session et aucun serveur local ne répond au port 8000. Le script de génération des assets n'a donc pas été exécuté dans Unreal; ni la carte originale ni son asset d'entrée n'ont été modifiés. La compilation est aussi en attente, faute d'accès aux compteurs système RAM/CPU/températures requis par `AGENTS.md`.
+MCP Unreal Engine 5.9.0 CL 60738873 répond sur `127.0.0.1:8000`; le projet actif dans le clone isolé et la carte `VRTest` sont confirmés. L’asset de mappings a été généré et inspecté. La compilation C++ reste en attente: `nvidia-smi` fournit la télémétrie GPU, mais les capteurs CPU/RAM exigés pour cette machine ne sont pas tous accessibles.
 
 ## Critères de sortie v0.1.7
 
@@ -53,3 +53,14 @@ Le moteur 5.9.0 CL 60738873 est installé. Aucun outil MCP Unreal n'est exposé 
 - Logs sans erreurs XR/D3D12 bloquantes; incident et capture conservés si échec.
 - 72 Hz mesurés sur le casque cible avant de fixer le premier objectif. 90 Hz reste un objectif distinct, non garanti.
 - Aucun changement de carte originale; aucune publication ou nouvelle compilation lourde avant revue des résultats et capacité RAM/VRAM du PC.
+
+
+## Avancement concret — 29 novembre 2026
+
+- MCP Unreal Engine 5.9.0 CL 60738873 répond sur `127.0.0.1:8000`. Projet actif confirmé: copie isolée `.work/vr-0.1.7-mcp-gitclone`; carte active `VRTest`.
+- `IMC_NexusVR` a été régénéré dans le clone, inspecté via `default_key_mappings`, dédoublonné et sauvegardé. Il contient 14 mappings uniques: sept actions OpenXR × Oculus Touch et Valve Index. L’asset vérifié a été promu dans la branche; SHA-256 `14F42F14B691A4B532015A37C94EB4405FF2C5BE68B85C1B4A76826BAAC61ABD`. Les empreintes de NexusCity et VRTest sont inchangées.
+- Le personnage C++ reçoit des mains stylisées en volumes 3D, une fermeture visuelle des doigts synchronisée avec l’état de saisie réseau, et un arc de prévisualisation de téléportation avec validation de pente/navmesh et marqueur de destination. Le déplacement desktop AZERTY/souris reste dans les bindings.
+- Tests statiques OpenXR et runtime: réussis. Le C++ n’a pas été compilé; pas de test PIE ou casque. Les mains ne sont pas des modèles articulés ni du hand tracking OpenXR.
+- La géométrie présente de Nexus City/Pavillon 03 ne définit pas de portes ni équipements interactifs; aucun acteur de carte n’a été ajouté ou modifié. Il faut concevoir des portes sur une copie du niveau puis compiler et tester la contrainte physique.
+- Les réglages de qualité VR et confort additionnels restent à implémenter. Aucun test Quest 3/SteamVR et aucune mesure 72/90 Hz n’a été effectué.
+- `LocalMachine` PowerShell est `Restricted`. Les scripts n’ont pas été lancés par contournement. La lecture inline CIM/WMI/performance counters reste refusée dans cette session; `nvidia-smi` fournit GPU/VRAM/température GPU, tandis que la température CPU ne dispose pas d’une source accessible. En conséquence, aucune compilation C++ lourde n’a été démarrée.

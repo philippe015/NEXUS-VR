@@ -64,18 +64,54 @@ ANexusVRCharacter::ANexusVRCharacter()
     RightAim = CreateDefaultSubobject<UMotionControllerComponent>(TEXT("RightAim"));
     RightAim->SetupAttachment(VROrigin);
     RightAim->SetTrackingMotionSource(FName(TEXT("RightAim")));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> HandMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> MarkerMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-    auto* LeftMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LeftMarker"));
-    auto* RightMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RightMarker"));
-    LeftMarker->SetupAttachment(LeftHand);
-    RightMarker->SetupAttachment(RightHand);
-    for (auto* Marker : {LeftMarker, RightMarker})
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> ArcMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    auto BuildHand = [this, &HandMesh](UMotionControllerComponent* Parent, const TCHAR* Prefix,
+        TArray<TObjectPtr<UStaticMeshComponent>>& Parts, float Side)
     {
-        Marker->SetStaticMesh(MarkerMesh.Object);
-        Marker->SetRelativeScale3D(FVector(.09));
-        Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Marker->SetCastShadow(false);
+        auto AddPart = [this, Parent, &HandMesh, &Parts](const FString& Name, const FVector& Location,
+            const FVector& Scale)
+        {
+            auto* Part = CreateDefaultSubobject<UStaticMeshComponent>(*Name);
+            Part->SetupAttachment(Parent);
+            Part->SetStaticMesh(HandMesh.Object);
+            Part->SetRelativeLocation(Location);
+            Part->SetRelativeScale3D(Scale);
+            Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Part->SetCastShadow(false);
+            Parts.Add(Part);
+        };
+        AddPart(FString(Prefix) + TEXT("Palm"), FVector(4.f, 0.f, 0.f), FVector(.10f, .075f, .022f));
+        for (int32 Finger = 0; Finger < 4; ++Finger)
+        {
+            const float Y = (1.5f - Finger) * .027f;
+            AddPart(FString::Printf(TEXT("%sFinger%d"), Prefix, Finger), FVector(12.f, Y, 0.f),
+                FVector(.045f, .011f, .012f));
+        }
+        AddPart(FString(Prefix) + TEXT("Thumb"), FVector(3.f, Side * .066f, 0.f),
+            FVector(.025f, .014f, .014f));
+    };
+    BuildHand(LeftHand, TEXT("LeftHand"), LeftHandMeshes, -1.f);
+    BuildHand(RightHand, TEXT("RightHand"), RightHandMeshes, 1.f);
+    for (int32 Segment = 0; Segment < 16; ++Segment)
+    {
+        auto* Arc = CreateDefaultSubobject<UStaticMeshComponent>(
+            *FString::Printf(TEXT("TeleportArc%d"), Segment));
+        Arc->SetupAttachment(RightAim);
+        Arc->SetStaticMesh(ArcMesh.Object);
+        Arc->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Arc->SetCastShadow(false);
+        Arc->SetVisibility(false);
+        TeleportArcMeshes.Add(Arc);
     }
+    TeleportLandingMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TeleportLandingMarker"));
+    TeleportLandingMarker->SetupAttachment(RightAim);
+    TeleportLandingMarker->SetStaticMesh(MarkerMesh.Object);
+    TeleportLandingMarker->SetRelativeScale3D(FVector(.18f));
+    TeleportLandingMarker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    TeleportLandingMarker->SetCastShadow(false);
+    TeleportLandingMarker->SetVisibility(false);
     RemoteHead = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RemoteHead"));
     RemoteHead->SetupAttachment(HMD);
     RemoteHead->SetStaticMesh(MarkerMesh.Object);
@@ -184,7 +220,12 @@ void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindKey(EKeys::SpaceBar, IE_Released, this, &ANexusVRCharacter::StopJumping);
     Input->BindKey(EKeys::LeftControl, IE_Pressed, this, &ANexusVRCharacter::StartDesktopCrouch);
     Input->BindKey(EKeys::LeftControl, IE_Released, this, &ANexusVRCharacter::StopDesktopCrouch);
-    if (TeleportAction) E->BindAction(TeleportAction, ETriggerEvent::Started, this, &ANexusVRCharacter::TryTeleport);
+    if (TeleportAction)
+    {
+        E->BindAction(TeleportAction, ETriggerEvent::Started, this, &ANexusVRCharacter::BeginTeleportAim);
+        E->BindAction(TeleportAction, ETriggerEvent::Completed, this, &ANexusVRCharacter::TryTeleport);
+        E->BindAction(TeleportAction, ETriggerEvent::Canceled, this, &ANexusVRCharacter::EndTeleportAim);
+    }
 }
 void ANexusVRCharacter::MoveForward(const FInputActionValue& V)
 {
@@ -266,10 +307,74 @@ void ANexusVRCharacter::ApplySnap(float Sign)
 }
 void ANexusVRCharacter::TryTeleport()
 {
-    if (bMenuOpen) { ConfirmMenu(); return; }
+    if (bMenuOpen) { ConfirmMenu(); EndTeleportAim(); return; }
+    EndTeleportAim();
     if (!RightAim->IsTracked()) return;
     if (HasAuthority()) ApplyTeleport();
     else ServerTeleport();
+}
+void ANexusVRCharacter::BeginTeleportAim()
+{
+    if (bMenuOpen || bDesktopControls || !RightAim->IsTracked()) return;
+    bTeleportAiming = true;
+    UpdateTeleportPreview();
+}
+void ANexusVRCharacter::EndTeleportAim()
+{
+    bTeleportAiming = false;
+    bTeleportDestinationValid = false;
+    for (auto* Segment : TeleportArcMeshes) if (Segment) Segment->SetVisibility(false);
+    if (TeleportLandingMarker) TeleportLandingMarker->SetVisibility(false);
+}
+void ANexusVRCharacter::UpdateTeleportPreview()
+{
+    if (!bTeleportAiming || !RightAim->IsTracked()) { EndTeleportAim(); return; }
+    constexpr float StepSeconds = .045f;
+    constexpr float LaunchSpeed = 650.f;
+    constexpr float Gravity = 980.f;
+    const FVector Start = RightAim->GetComponentLocation();
+    const FVector Velocity = RightAim->GetForwardVector() * LaunchSpeed;
+    FVector Previous = Start;
+    FHitResult LandingHit;
+    bool bHit = false;
+    int32 VisibleSegments = 0;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(NexusTeleportPreview), false, this);
+    for (int32 Index = 1; Index <= TeleportArcMeshes.Num(); ++Index)
+    {
+        const float Time = StepSeconds * Index;
+        const FVector Point = Start + Velocity * Time + FVector(0.f, 0.f, -.5f * Gravity * Time * Time);
+        FHitResult Hit;
+        if (GetWorld()->LineTraceSingleByChannel(Hit, Previous, Point, ECC_Visibility, Query))
+        {
+            LandingHit = Hit;
+            bHit = true;
+        }
+        if (VisibleSegments < TeleportArcMeshes.Num())
+        {
+            auto* Segment = TeleportArcMeshes[VisibleSegments++];
+            const FVector Delta = (bHit ? Hit.ImpactPoint : Point) - Previous;
+            Segment->SetWorldLocation((Previous + (bHit ? Hit.ImpactPoint : Point)) * .5f);
+            Segment->SetWorldRotation(FQuat::FindBetweenNormals(FVector::UpVector, Delta.GetSafeNormal()).Rotator());
+            Segment->SetWorldScale3D(FVector(.018f, .018f, Delta.Size() / 100.f));
+            Segment->SetVisibility(true);
+        }
+        Previous = bHit ? Hit.ImpactPoint : Point;
+        if (bHit) break;
+    }
+    for (int32 Index = VisibleSegments; Index < TeleportArcMeshes.Num(); ++Index)
+        TeleportArcMeshes[Index]->SetVisibility(false);
+    auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+    FNavLocation NavPoint;
+    const bool bOnNav = bHit && Nav && Nav->ProjectPointToNavigation(
+        LandingHit.ImpactPoint, NavPoint, FVector(35.f, 35.f, 80.f));
+    const bool bTaggedTestFloor = bHit && LandingHit.GetComponent() &&
+        LandingHit.GetComponent()->ComponentHasTag(TEXT("NexusTestFloor"));
+    bTeleportDestinationValid = bHit && LandingHit.ImpactNormal.Z >= .7f && (bOnNav || bTaggedTestFloor);
+    if (TeleportLandingMarker)
+    {
+        TeleportLandingMarker->SetWorldLocation(bOnNav ? NavPoint.Location : LandingHit.ImpactPoint);
+        TeleportLandingMarker->SetVisibility(bHit);
+    }
 }
 void ANexusVRCharacter::ApplyTeleport()
 {
@@ -325,7 +430,8 @@ void ANexusVRCharacter::TryGrab(UMotionControllerComponent* Hand, UPhysicsHandle
 bool ANexusVRCharacter::CanGrab(const UPrimitiveComponent* Component) const
 {
     if (!IsValid(Component) || !Component->IsSimulatingPhysics() || Component->GetMass() > 25.f
-        || !Component->ComponentHasTag(TEXT("NexusGrabbable"))) return false;
+        || (!Component->ComponentHasTag(TEXT("NexusGrabbable"))
+            && !Component->ComponentHasTag(TEXT("NexusInteractableDoor")))) return false;
     for (TActorIterator<ANexusVRCharacter> It(GetWorld()); It; ++It)
     {
         if (It->LeftHandle->GetGrabbedComponent() == Component || It->RightHandle->GetGrabbedComponent() == Component)
@@ -422,8 +528,19 @@ void ANexusVRCharacter::SendGrip(bool bLeft, bool bPressed)
     bool& bPrevious = bLeft ? bLocalLeftGrip : bLocalRightGrip;
     if (bPrevious == bPressed) return;
     bPrevious = bPressed;
+    SetHandGripVisual(bLeft, bPressed);
     if (HasAuthority()) ApplyGrip(bLeft,bPressed);
     else ServerGrip(bLeft,bPressed);
+}
+void ANexusVRCharacter::SetHandGripVisual(bool bLeft, bool bGripping)
+{
+    auto& Parts = bLeft ? LeftHandMeshes : RightHandMeshes;
+    for (int32 Index = 1; Index <= 4 && Parts.IsValidIndex(Index); ++Index)
+    {
+        Parts[Index]->SetRelativeLocation(FVector(bGripping ? 5.f : 12.f,
+            (1.5f - (Index - 1)) * .027f, bGripping ? -2.f : 0.f));
+        Parts[Index]->SetRelativeRotation(FRotator(bGripping ? 38.f : 0.f, 0.f, 0.f));
+    }
 }
 void ANexusVRCharacter::ApplyGrip(bool bLeft, bool bPressed)
 {
@@ -449,6 +566,7 @@ FNexusTrackedPose ANexusVRCharacter::CapturePose() const
     P.Right=RightHand->GetRelativeLocation(); P.RightRot=RightHand->GetRelativeRotation();
     P.Aim=RightAim->GetRelativeLocation(); P.AimRot=RightAim->GetRelativeRotation();
     P.bLeftTracked=LeftHand->IsTracked(); P.bRightTracked=RightHand->IsTracked(); P.bAimTracked=RightAim->IsTracked();
+    P.bLeftGripping=bLocalLeftGrip; P.bRightGripping=bLocalRightGrip;
     return P;
 }
 bool ANexusVRCharacter::AcceptPose(const FNexusTrackedPose& P)
@@ -489,6 +607,8 @@ void ANexusVRCharacter::DisplayRemotePose(float Delta)
     Apply(RightAim,NetPose.Aim,NetPose.AimRot);
     LeftHand->SetVisibility(NetPose.bLeftTracked,true);
     RightHand->SetVisibility(NetPose.bRightTracked,true);
+    SetHandGripVisual(true,NetPose.bLeftGripping);
+    SetHandGripVisual(false,NetPose.bRightGripping);
 }
 void ANexusVRCharacter::ServerPose_Implementation(const FNexusTrackedPose& P)
 {
@@ -502,6 +622,7 @@ void ANexusVRCharacter::Tick(float Delta)
     Super::Tick(Delta);
     if (IsLocallyControlled())
     {
+        if (bTeleportAiming) UpdateTeleportPreview();
         if (auto* GI=GetGameInstance())
             if (auto* S=GI->GetSubsystem<UNexusSessionSubsystem>()) { S->SampleLocalFrame(); S->RestoreHostPosition(this); }
         if (bMenuOpen)

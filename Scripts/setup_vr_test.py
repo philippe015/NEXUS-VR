@@ -41,6 +41,23 @@ def setup():
         ("IA_Menu", ("OculusTouch_Right_B_Click", "ValveIndex_Right_B_Click"), False),
     ]
     changed = fresh
+    default_mappings = context.get_editor_property("default_key_mappings")
+    mappings = list(default_mappings.get_editor_property("mappings"))
+    seen = set()
+    unique_mappings = []
+    for mapping in mappings:
+        identity = (mapping.action.get_name(),
+                    str(mapping.key.get_editor_property("key_name")))
+        if identity in seen:
+            changed = True
+            continue
+        seen.add(identity)
+        unique_mappings.append(mapping)
+    if len(unique_mappings) != len(mappings):
+        default_mappings.set_editor_property("mappings", unique_mappings)
+        context.set_editor_property("default_key_mappings", default_mappings)
+        mappings = unique_mappings
+
     for name, key_names, axis in specs:
         action, created = new_asset(name, unreal.InputAction, unreal.InputAction_Factory())
         if created:
@@ -51,11 +68,12 @@ def setup():
         for key_name in key_names:
             key = unreal.Key()
             key.import_text(key_name)
-            exists = any(m.action == action and m.key == key
-                         for m in context.get_editor_property('mappings'))
-            if not exists:
+            identity = (action.get_name(),
+                        str(key.get_editor_property("key_name")))
+            if identity not in seen:
                 changed = True
-                context.map_key(action, key)
+                mappings.append(context.map_key(action, key))
+                seen.add(identity)
     if changed and not assets.save_loaded_asset(context):
         raise RuntimeError("Cannot save input context")
     if assets.does_asset_exist(MAP):

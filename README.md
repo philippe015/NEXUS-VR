@@ -26,7 +26,7 @@ Sur Windows 11 x64, le moteur installé correspond à la version d’enregistrem
 Le prototype OpenXR comprend une arène de 16 × 16 m, la téléportation, la rotation par crans et la saisie physique avec les contrôleurs. Les scripts Python de préparation créent les cartes manquantes et préservent les cartes existantes.
 
 ### v0.1.7 — préparation VR
-La branche [`vr-0.1.7`](https://github.com/philippe015/NEXUS-VR/tree/vr-0.1.7) prépare les essais Meta Quest 3/OpenXR et SteamVR. Le générateur déclare sept actions pour les profils OpenXR Oculus Touch et Valve Index; le test statique passe, mais le contexte Unreal n’a pas encore été régénéré dans l’éditeur. Les modèles de mains, portes, indicateur de téléportation et essais en jeu restent à développer ou vérifier. Aucun essai casque ni objectif 72/90 FPS n’est déclaré validé. Le mode AZERTY/souris de v0.1.6 reste une non-régression obligatoire. Voir [plan et état des travaux VR](VR-ROADMAP-017.md) et [AGENTS.md](AGENTS.md).
+La branche [`vr-0.1.7`](https://github.com/philippe015/NEXUS-VR/tree/vr-0.1.7) prépare Meta Quest 3/OpenXR et SteamVR. MCP a régénéré dans une copie isolée puis vérifié l’asset IMC: 14 mappings uniques, sept actions pour Oculus Touch et Valve Index. Un prototype C++ ajoute des mains stylisées 3D, leur fermeture visuelle lors de la saisie et un arc de téléportation avec marqueur de destination. Les tests statiques OpenXR/runtime passent; le C++ n’a pas été compilé. Le pavillon actuel ne contient pas de portes interactives. Réglages de qualité, confort complet, essais en jeu et essais casque restent à faire. Aucun objectif 72/90 FPS n’est déclaré validé. Le mode AZERTY/souris reste conservé. Voir [plan VR](VR-ROADMAP-017.md) et [AGENTS.md](AGENTS.md).
 
 ### Essayer Nexus City
 

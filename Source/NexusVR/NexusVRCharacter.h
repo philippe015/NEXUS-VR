@@ -30,6 +30,8 @@ struct FNexusTrackedPose
     UPROPERTY() bool bLeftTracked = false;
     UPROPERTY() bool bRightTracked = false;
     UPROPERTY() bool bAimTracked = false;
+    UPROPERTY() bool bLeftGripping = false;
+    UPROPERTY() bool bRightGripping = false;
 };
 
 UCLASS(Blueprintable)
@@ -53,6 +55,10 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="VR") TObjectPtr<UMotionControllerComponent> RightAim;
     UPROPERTY(VisibleAnywhere, Category="VR") TObjectPtr<UPhysicsHandleComponent> LeftHandle;
     UPROPERTY(VisibleAnywhere, Category="VR") TObjectPtr<UPhysicsHandleComponent> RightHandle;
+    UPROPERTY(VisibleAnywhere, Category="VR|Hands") TArray<TObjectPtr<UStaticMeshComponent>> LeftHandMeshes;
+    UPROPERTY(VisibleAnywhere, Category="VR|Hands") TArray<TObjectPtr<UStaticMeshComponent>> RightHandMeshes;
+    UPROPERTY(VisibleAnywhere, Category="VR|Teleport") TArray<TObjectPtr<UStaticMeshComponent>> TeleportArcMeshes;
+    UPROPERTY(VisibleAnywhere, Category="VR|Teleport") TObjectPtr<UStaticMeshComponent> TeleportLandingMarker;
 
     UPROPERTY(EditDefaultsOnly, Category="VR|Input") TObjectPtr<UInputMappingContext> Mapping;
     UPROPERTY(EditDefaultsOnly, Category="VR|Input") TObjectPtr<UInputAction> MoveForwardAction;
@@ -75,6 +81,8 @@ private:
     double LastGripPress[2] = {-100.0, -100.0};
     bool bLocalLeftGrip = false;
     bool bLocalRightGrip = false;
+    bool bTeleportAiming = false;
+    bool bTeleportDestinationValid = false;
     bool bTurnLatched = false;
     bool bDesktopControls = false;
     bool bDesktopHolding = false;
@@ -106,6 +114,7 @@ private:
     void ApplyTeleport();
     void ApplyGrip(bool bLeft, bool bPressed);
     void SendGrip(bool bLeft, bool bPressed);
+    void SetHandGripVisual(bool bLeft, bool bGripping);
     UFUNCTION(Server, Unreliable) void ServerPose(const FNexusTrackedPose& Pose);
     UFUNCTION(Server, Reliable) void ServerSnap(bool bRight);
     UFUNCTION(Server, Reliable) void ServerTeleport();
@@ -120,6 +129,9 @@ private:
     void ReleaseLeft();
     void ReleaseRight();
     void TryTeleport();
+    void BeginTeleportAim();
+    void UpdateTeleportPreview();
+    void EndTeleportAim();
     void TryGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle, UPhysicsHandleComponent* Other);
     void UpdateGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle);
     void WalkForward(float Value);

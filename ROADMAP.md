@@ -4,7 +4,7 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 
 | Version | Objectifs | État |
 |---|---|---|
-| v0.1.7 | Meta Quest 3, OpenXR et SteamVR; mains et prises physiques; locomotion et interactions du pavillon 03; confort et mesures | Sept actions déclarées pour les profils Oculus Touch et Valve Index; test statique réussi. Régénération `.uasset`, modèles de mains, portes, téléportation visuelle, tests Unreal/MCP et casque restent à faire. Voir [plan VR](VR-ROADMAP-017.md) |
+| v0.1.7 | Meta Quest 3, OpenXR et SteamVR; mains et prises physiques; locomotion et interactions du pavillon 03; confort et mesures | Mappings régénérés et vérifiés par MCP dans un clone: 14 entrées uniques (7 actions × 2 profils). Prototype C++ de mains 3D avec fermeture visuelle et arc de téléportation ajouté; tests statiques réussis, compilation C++ en attente. Le pavillon actuel n’a pas de portes interactives. Réglages qualité/confort et validation en jeu/casque restent à faire. Voir [plan VR](VR-ROADMAP-017.md) |
 | v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — éditeur Linux compilé et essais PC sans casque validés, OpenXR à vérifier |
 | v0.1.6-dev | Pavillon 03 accessible, intérieur éclairé, course solo, saut et accroupissement au clavier | Validé en solo sous Linux dans l’éditeur |
 | v0.1.6-dev | Prérequis et version des cartes pour Windows 11 x64 | UE 5.9.0 CL 60738873, SDK validé avec Turnkey 5.9 et cible éditeur compilée avec MSVC v143 |
