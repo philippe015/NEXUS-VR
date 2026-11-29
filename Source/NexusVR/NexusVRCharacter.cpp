@@ -835,11 +835,11 @@ void ANexusVRCharacter::PulseGrip(bool bLeft)
     if (!PC || !PC->IsLocalController()) return;
     const EControllerHand Hand = bLeft ? EControllerHand::Left : EControllerHand::Right;
     PC->SetHapticsByValue(.45f, .22f, Hand);
-    const TWeakObjectPtr<APlayerController> Owner(PC);
+    const TWeakObjectPtr<APlayerController> WeakController(PC);
     GetWorldTimerManager().SetTimer(GripHapticsTimer[bLeft ? 0 : 1],
-        FTimerDelegate::CreateLambda([Owner, Hand]()
+        FTimerDelegate::CreateLambda([WeakController, Hand]()
         {
-            if (auto* Player = Owner.Get()) Player->SetHapticsByValue(0.f, 0.f, Hand);
+            if (auto* Player = WeakController.Get()) Player->SetHapticsByValue(0.f, 0.f, Hand);
         }), .06f, false);
 }
 void ANexusVRCharacter::ApplyGrip(bool bLeft, bool bPressed)
