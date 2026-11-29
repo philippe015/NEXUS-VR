@@ -28,28 +28,34 @@ def setup():
     assets.make_directory(ROOT + "/Maps")
     context, fresh = new_asset("IMC_NexusVR", unreal.InputMappingContext,
                                unreal.InputMappingContext_Factory())
+    # UE OpenXR parses the profile prefix from these key names and suggests
+    # separate bindings for each interaction profile. Keep Touch for Quest Link
+    # and add Valve Index for SteamVR without replacing either profile.
     specs = [
-        ("IA_MoveForward", "OculusTouch_Left_Thumbstick_Y", True),
-        ("IA_MoveRight", "OculusTouch_Left_Thumbstick_X", True),
-        ("IA_Turn", "OculusTouch_Right_Thumbstick_X", True),
-        ("IA_LeftGrip", "OculusTouch_Left_Grip_Axis", True),
-        ("IA_RightGrip", "OculusTouch_Right_Grip_Axis", True),
-        ("IA_Teleport", "OculusTouch_Right_A_Click", False),
-        ("IA_Menu", "OculusTouch_Right_B_Click", False),
+        ("IA_MoveForward", ("OculusTouch_Left_Thumbstick_Y", "ValveIndex_Left_Thumbstick_Y"), True),
+        ("IA_MoveRight", ("OculusTouch_Left_Thumbstick_X", "ValveIndex_Left_Thumbstick_X"), True),
+        ("IA_Turn", ("OculusTouch_Right_Thumbstick_X", "ValveIndex_Right_Thumbstick_X"), True),
+        ("IA_LeftGrip", ("OculusTouch_Left_Grip_Axis", "ValveIndex_Left_Grip_Axis"), True),
+        ("IA_RightGrip", ("OculusTouch_Right_Grip_Axis", "ValveIndex_Right_Grip_Axis"), True),
+        ("IA_Teleport", ("OculusTouch_Right_A_Click", "ValveIndex_Right_A_Click"), False),
+        ("IA_Menu", ("OculusTouch_Right_B_Click", "ValveIndex_Right_B_Click"), False),
     ]
     changed = fresh
-    for name, key_name, axis in specs:
+    for name, key_names, axis in specs:
         action, created = new_asset(name, unreal.InputAction, unreal.InputAction_Factory())
         if created:
             action.set_editor_property("value_type", unreal.InputActionValueType.AXIS1D
                                        if axis else unreal.InputActionValueType.BOOLEAN)
             if not assets.save_loaded_asset(action):
                 raise RuntimeError("Cannot save " + name)
-        if fresh or not any(m.action == action for m in context.get_editor_property('mappings')):
-            changed = True
+        for key_name in key_names:
             key = unreal.Key()
             key.import_text(key_name)
-            context.map_key(action, key)
+            exists = any(m.action == action and m.key == key
+                         for m in context.get_editor_property('mappings'))
+            if not exists:
+                changed = True
+                context.map_key(action, key)
     if changed and not assets.save_loaded_asset(context):
         raise RuntimeError("Cannot save input context")
     if assets.does_asset_exist(MAP):

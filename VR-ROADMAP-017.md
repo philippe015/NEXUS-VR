@@ -16,7 +16,7 @@ Cette branche conserve le parcours bureau AZERTY de v0.1.6 et son installateur. 
 | AZERTY / souris | Les mappings clavier ZQSD et souris sont conservés et les 11 essais utilisateur v0.1.6 sont rapportés réussis. | Ajouter une non-régression après chaque changement de mapping XR. |
 | Graphismes / confort | Réglages projet orientés rendu desktop, DX12 Windows, anticrénelage et éclairage; pas de profil de qualité VR validé. | Mesurer d'abord; produire des préréglages réversibles, contrôler résolution par œil, reprojection, latence, scintillement, lisibilité et confort. Ne pas activer Lumen/Nanite ou changer RHI sans mesure. |
 
-L'implémentation actuelle est déjà au-delà d'un squelette VR, mais les marqueurs sont des sphères et les noms `OculusTouch_*` de `Scripts/setup_vr_test.py` doivent être vérifiés avec le mapping OpenXR effectif. Le plugin OpenXR est le chemin commun recommandé par Unreal pour Meta Link et SteamVR; le plugin SteamVR historique ne doit pas être ajouté sans besoin de fonctionnalité spécifique. Voir la [documentation Epic OpenXR](https://dev.epicgames.com/documentation/unreal-engine/openxr-prerequisites-in-unreal-engine) et [SteamVR via Unreal](https://dev.epicgames.com/documentation/unreal-engine/developing-for-steamvr-in-unreal-engine).
+Le générateur `Scripts/setup_vr_test.py` ajoute maintenant les sept actions aux profils `OculusTouch` et `ValveIndex` sans retirer les mappages existants. Un test statique a réussi et les clés ainsi que les profils sont confirmés dans les sources d'Unreal Engine 5.9. Le contexte d'entrée `.uasset` n'a pas encore été régénéré dans l'éditeur; les bindings en jeu restent donc à vérifier. Les marqueurs sont encore des sphères, sans modèle de main articulé. Le plugin OpenXR est le chemin commun recommandé par Unreal pour Meta Link et SteamVR; le plugin SteamVR historique ne doit pas être ajouté sans besoin de fonctionnalité spécifique. Voir la [documentation Epic OpenXR](https://dev.epicgames.com/documentation/unreal-engine/openxr-prerequisites-in-unreal-engine) et [SteamVR via Unreal](https://dev.epicgames.com/documentation/unreal-engine/developing-for-steamvr-in-unreal-engine).
 
 ## Parcours d'évolution
 
@@ -40,7 +40,11 @@ Ne pas intervertir deux runtimes dans une même exécution. Capturer l'état du 
 
 ## Capture de diagnostics
 
-`Scripts/Collect-VRDiagnostics.ps1` collecte en lecture seule les versions Windows/moteur, CPU, GPU/driver, mémoire et espace disque si accessibles, température GPU via `nvidia-smi`, zones thermiques ACPI si exposées, manifeste du runtime OpenXR actif, processus NEXUS VR et journaux accessibles. Les mesures absentes sont signalées dans le rapport. Les rapports peuvent contenir des chemins personnels : garder le dossier de sortie local, l'examiner et retirer les données sensibles avant tout partage. Il ne change ni runtime, ni paramètres système, ni sauvegarde.
+`Scripts/Collect-VRDiagnostics.ps1` collecte en lecture seule les versions Windows/moteur, CPU, GPU/driver, mémoire et espace disque si accessibles, température GPU via `nvidia-smi`, zones thermiques ACPI si exposées, manifeste du runtime OpenXR actif, processus NEXUS VR et journaux accessibles. Les mesures absentes sont signalées dans le rapport. La syntaxe du script est vérifiée; son exécution n'a pas été vérifiée dans cette session, car la stratégie PowerShell locale refuse le lancement de scripts. Ne pas contourner cette règle. Les rapports peuvent contenir des chemins personnels : garder le dossier de sortie local, l'examiner et retirer les données sensibles avant tout partage. Il ne change ni runtime, ni paramètres système, ni sauvegarde.
+
+## État de l'intégration Unreal
+
+Le moteur 5.9.0 CL 60738873 est installé. Aucun outil MCP Unreal n'est exposé dans la session et aucun serveur local ne répond au port 8000. Le script de génération des assets n'a donc pas été exécuté dans Unreal; ni la carte originale ni son asset d'entrée n'ont été modifiés. La compilation est aussi en attente, faute d'accès aux compteurs système RAM/CPU/températures requis par `AGENTS.md`.
 
 ## Critères de sortie v0.1.7
 
