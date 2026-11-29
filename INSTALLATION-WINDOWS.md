@@ -3,6 +3,8 @@
 **Statut** — Installateur Win64 corrigé fabriqué avec Unreal Engine 5.9.0 (CL 60738873). L’utilisateur a validé l’installation, les commandes AZERTY et Nexus City sur son Acer Nitro. La recette sur un Windows 11 sans outils de développement reste à réaliser. [Résultats du 28 novembre 2026](VALIDATION-016.md)
 
 ## Fabrication (sur une machine Windows, pas Manjaro)
+
+Les préversions numérotées et leurs critères sont décrits dans [PROGRAMME-TESTEURS.md](PROGRAMME-TESTEURS.md). Le build v0.1.6 cible `main`; le build VR v0.1.7 cible `vr-0.1.7`.
 Installer Unreal Engine 5.9.0, Visual Studio 2022 avec les outils C++ pour jeux et le SDK Windows compatible, Git, GitHub CLI (uniquement pour publier) et [Inno Setup 6.3+](https://jrsoftware.org/isdl.php). Vérifier que les versions du SDK et de MSVC sont acceptées par UnrealBuildTool. Prévoir suffisamment d'espace disque. Utiliser un clone propre du dépôt, ne pas effacer un projet de développement existant.
 
 ```powershell
@@ -56,11 +58,11 @@ Pour chaque passage, relever le SHA-256 du paquet, la version du runtime OpenXR 
 4. Refaire le parcours avec SteamVR comme runtime OpenXR actif, dans une session de jeu distincte. Consigner séparément les résultats Meta Quest Link et SteamVR avec la version du runtime, le mode de connexion et le commit du paquet.
 5. Après fermeture du mode VR, relancer **Nexus City – Desktop** et vérifier les commandes AZERTY. Le contrôle des performances et du réseau fait l’objet d’essais distincts.
 
-## Publication après installation, lancement et désinstallation réussis
+## Publication v0.1.6 après recettes desktop et hors ligne réussies
 ```powershell
 gh auth login
-.\Scripts\Publish-WindowsInstaller.ps1 -Output "CHEMIN_DU_DOSSIER_DE_SORTIE" -DesktopTestPassed
+.\Scripts\Publish-WindowsInstaller.ps1 -Output "CHEMIN_DU_DOSSIER_DE_SORTIE" -Version 0.1.6 -DesktopTestPassed -OfflineTestPassed
 ```
-Le dossier est affiché par le script de fabrication. Le script vérifie les hachages et que le commit de construction est publié sur main; il crée une préversion GitHub avec les trois fichiers. Ne pas utiliser -DesktopTestPassed sans avoir réalisé les essais. Ne pas réutiliser une étiquette existante; pour une nouvelle tentative validée passer -Tag v0.1.6-windows-test.2. Les fonctions VR, Quest 3, LAN et performances restent à valider séparément.
+Le dossier est affiché par le script de fabrication. Le script vérifie les hachages et que le commit de construction est publié sur main; il crée une préversion GitHub avec les trois fichiers. Ne pas utiliser -DesktopTestPassed sans avoir réalisé les essais. Ne pas réutiliser une étiquette existante; pour une nouvelle tentative validée passer -Tag v0.1.6-windows-test.2. Les fonctions VR, Quest 3, LAN et performances restent à valider séparément. Pour v0.1.7, sélectionner `-Version 0.1.7 -CppBuildPassed -PackagedSmokeTestPassed` après tests réels, comme décrit dans le programme de test.
 
 [Releases](https://github.com/philippe015/NEXUS-VR/releases) · [Matrice de validation](VALIDATION-WINDOWS.md)

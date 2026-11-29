@@ -64,3 +64,10 @@ MCP Unreal Engine 5.9.0 CL 60738873 répond sur `127.0.0.1:8000`; le projet acti
 - La géométrie présente de Nexus City/Pavillon 03 ne définit pas de portes ni équipements interactifs; aucun acteur de carte n’a été ajouté ou modifié. Il faut concevoir des portes sur une copie du niveau puis compiler et tester la contrainte physique.
 - Les réglages de qualité VR et confort additionnels restent à implémenter. Aucun test Quest 3/SteamVR et aucune mesure 72/90 Hz n’a été effectué.
 - `LocalMachine` PowerShell est `Restricted`. Les scripts n’ont pas été lancés par contournement. La lecture inline CIM/WMI/performance counters reste refusée dans cette session; `nvidia-smi` fournit GPU/VRAM/température GPU, tandis que la température CPU ne dispose pas d’une source accessible. En conséquence, aucune compilation C++ lourde n’a été démarrée.
+
+
+## TEST CENTER et retours publics — 29 novembre 2026
+
+Le menu TEST CENTER est ajouté au personnage en source : aperçu d’un rapport, anonymisation activée par défaut, runtime XR/suivi contrôleurs/prise, mesures de frame et RAM accessibles, et dernières lignes pertinentes D3D12/OpenXR. Des exports JSON et TXT sont enregistrés dans `Saved/TestReports`. Le bouton ouvre le formulaire public <https://github.com/philippe015/NEXUS-VR/issues/new/choose>; le jeu n’envoie aucun rapport et ne contient aucun jeton. Le clavier bureau utilise M, flèches haut/bas et Entrée. La fonctionnalité n’a pas été compilée ni testée dans Unreal.
+
+Le processus d’anomalies et les critères de release sont dans [PROGRAMME-TESTEURS.md](PROGRAMME-TESTEURS.md).

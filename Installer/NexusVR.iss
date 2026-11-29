@@ -4,10 +4,13 @@
 #ifndef SetupOutput
   #error SetupOutput is required
 #endif
+#ifndef AppVersion
+  #define AppVersion "0.1.6"
+#endif
 [Setup]
 AppId=NEXUS-VR-Windows-Test
-AppName=NEXUS VR - Windows Test
-AppVersion=0.1.6
+AppName=NEXUS VR - Préversion expérimentale
+AppVersion={#AppVersion}
 AppPublisher=Philou Cyberpunk
 AppPublisherURL=https://philippe015.github.io/NEXUS-VR/
 DefaultDirName={autopf}\NEXUS VR Test

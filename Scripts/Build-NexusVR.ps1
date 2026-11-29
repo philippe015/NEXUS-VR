@@ -1,7 +1,7 @@
 # NEXUS VR - Windows UE 5.9 build helper. Run from a normal PowerShell session.
 [CmdletBinding()]
 param(
-    [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.9',
+    [string]$EngineRoot = 'D:\UnrealEngine\UE_5.9',
     [ValidateSet('Check','Editor','Package')][string]$Stage = 'Check',
     [string]$Output = '',
     [ValidateRange(1,2)][int]$MaxParallelActions = 1
@@ -27,7 +27,14 @@ if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Install Visual Studio 2022 
 $vs = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (-not $vs) { throw 'Visual Studio 2022 C++ tools not found.' }
 Write-Host "UE $($version.MajorVersion).$($version.MinorVersion).$($version.PatchVersion) | VS: $vs"
-if ($Stage -eq 'Check') { Write-Host 'Prerequisites found. Windows SDK and toolchain compatibility will be checked by UBT.'; return }
+$turnkeyLog = Join-Path $root 'Saved\NexusBuild\Turnkey-Win64.log'
+New-Item -Path (Split-Path -Parent $turnkeyLog) -ItemType Directory -Force | Out-Null
+$turnkeyOutput = & $uat Turnkey -command=VerifySdk -platform=Win64 "-project=$project" -unattended -utf8output 2>&1
+$turnkeyOutput | Tee-Object -FilePath $turnkeyLog
+if ($LASTEXITCODE -ne 0 -or (($turnkeyOutput -join "`n") -notmatch 'Win64:\s*\(Status=Valid')) {
+    throw "Turnkey n’a pas confirmé le SDK Win64. Voir $turnkeyLog"
+}
+if ($Stage -eq 'Check') { Write-Host 'UE 5.9.0, VS C++ et SDK Win64 validés par Turnkey.'; return }
 $ubtArgs = @("-MaxParallelActions=$MaxParallelActions",'-NoUBA','-NoUBALocal')
 $logDir = Join-Path $root 'Saved\NexusBuild'
 New-Item -Path $logDir -ItemType Directory -Force | Out-Null

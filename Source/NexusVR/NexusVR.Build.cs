@@ -5,7 +5,7 @@ public class NexusVR : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[] {
-            "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "HeadMountedDisplay", "XRBase", "NavigationSystem", "OnlineSubsystem", "OnlineSubsystemUtils"
+            "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "HeadMountedDisplay", "XRBase", "NavigationSystem", "OnlineSubsystem", "OnlineSubsystemUtils", "Json"
         });
     }
 }

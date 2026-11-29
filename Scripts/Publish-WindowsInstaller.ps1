@@ -1,45 +1,68 @@
-# Publish only after a real Windows desktop installation and launch test.
+# Publish a numbered experimental Windows build after the matching real tests.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$Output,
-    [ValidatePattern('^v0\.1\.6-windows-test\.[0-9]+$')][string]$Tag='v0.1.6-windows-test.1',
-    [Parameter(Mandatory=$true)][switch]$DesktopTestPassed
+    [ValidateSet('0.1.6','0.1.7')][string]$Version='0.1.6',
+    [ValidateRange(1,99)][int]$ReleaseNumber=1,
+    [switch]$DesktopTestPassed,
+    [switch]$OfflineTestPassed,
+    [switch]$CppBuildPassed,
+    [switch]$PackagedSmokeTestPassed
 )
 $ErrorActionPreference='Stop'
-if (-not $DesktopTestPassed) { throw 'Complete Windows install, desktop launch and uninstall tests first.' }
+if ($Version -eq '0.1.6' -and (-not $DesktopTestPassed -or -not $OfflineTestPassed)) {
+    throw 'v0.1.6 nécessite les essais réels installation/lancement/désinstallation et recette hors ligne Windows propre.'
+}
+if ($Version -eq '0.1.7' -and (-not $CppBuildPassed -or -not $PackagedSmokeTestPassed)) {
+    throw 'v0.1.7 nécessite la compilation C++ et un smoke test réel du paquet.'
+}
+$tag = if ($Version -eq '0.1.6') { "v0.1.6-windows-test.$ReleaseNumber" } else { "v0.1.7-vr-test.$ReleaseNumber" }
 $Output=(Resolve-Path -LiteralPath $Output).Path
 $setup=Join-Path $Output 'NEXUS-VR-Setup.exe'
 $sums=Join-Path $Output 'SHA256SUMS.txt'
 $meta=Join-Path $Output 'build-info.json'
-foreach ($file in @($setup,$sums,$meta)) {
-    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file" }
+$releaseNotes=Join-Path $Output 'RELEASE-NOTES.md'
+foreach ($file in @($setup,$sums,$meta,$releaseNotes)) {
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Fichier requis absent : $file" }
 }
 $info=Get-Content -LiteralPath $meta -Raw | ConvertFrom-Json
 $hash=(Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($info.sha256 -ne $hash -or (Get-Content -LiteralPath $sums -Raw).Trim() -ne "$hash  NEXUS-VR-Setup.exe") { throw 'SHA256 mismatch.' }
-if ($info.commit -notmatch '^[0-9a-f]{40}$' -or $info.platform -ne 'Win64' -or $info.version -ne '0.1.6') { throw 'Invalid build metadata.' }
+if ($info.sha256 -ne $hash -or (Get-Content -LiteralPath $sums -Raw).Trim() -ne "$hash  NEXUS-VR-Setup.exe") { throw 'SHA-256 incorrect.' }
+if ($info.commit -notmatch '^[0-9a-f]{40}$' -or $info.platform -ne 'Win64' -or $info.version -ne $Version -or $info.tag -ne $tag) { throw 'Métadonnées de build incompatibles.' }
+if ($Version -eq '0.1.6' -and $info.branch -ne 'main') { throw 'v0.1.6 doit provenir de main.' }
+if ($Version -eq '0.1.7' -and $info.branch -ne 'vr-0.1.7') { throw 'v0.1.7 doit provenir de vr-0.1.7.' }
+if ($Version -eq '0.1.6') {
+    $info | Add-Member -NotePropertyName desktopInstallLaunchUninstall -NotePropertyValue 'validated' -Force
+    $info | Add-Member -NotePropertyName offlineCleanWindows11 -NotePropertyValue 'validated' -Force
+} else {
+    $info | Add-Member -NotePropertyName cppBuild -NotePropertyValue 'validated' -Force
+    $info | Add-Member -NotePropertyName packagedSmokeTest -NotePropertyValue 'validated' -Force
+    $info | Add-Member -NotePropertyName headsetTests -NotePropertyValue 'not performed by this release gate' -Force
+}
+$info | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $meta -Encoding ascii
 $repo='philippe015/NEXUS-VR'
 & gh auth status
-if ($LASTEXITCODE -ne 0) { throw 'Authenticate GitHub CLI first.' }
-# Verify the exact source commit is on the published main branch.
-$comparison = & gh api "repos/$repo/compare/$($info.commit)...main" --jq '.status'
-if ($LASTEXITCODE -ne 0 -or $comparison -notin @('identical','ahead')) { throw 'Source commit not verified on main.' }
-# Avoid overwriting or reusing an existing tag.
-$tags = & gh api "repos/$repo/git/matching-refs/tags/$Tag" --jq '.[].ref'
-if ($LASTEXITCODE -ne 0 -or @($tags) -contains "refs/tags/$Tag") { throw 'Tag already exists or could not be checked. Choose a new test number.' }
-$notes=@"
-Preversion NEXUS VR $($info.version) pour Windows 11 x64. Installation hors ligne,
-lancement et desinstallation verifies sur un Windows sans outils de developpement.
+if ($LASTEXITCODE -ne 0) { throw 'Authentifiez GitHub CLI avant publication.' }
+$comparison = & gh api "repos/$repo/compare/$($info.commit)...$($info.branch)" --jq '.status'
+if ($LASTEXITCODE -ne 0 -or $comparison -notin @('identical','ahead')) { throw 'Le commit de build n’est pas publié sur la branche source.' }
+$tags = & gh api "repos/$repo/git/matching-refs/tags/$tag" --jq '.[].ref'
+if ($LASTEXITCODE -ne 0 -or @($tags) -contains "refs/tags/$tag") { throw 'Étiquette déjà utilisée ou impossible à vérifier; choisir un nouveau numéro.' }
+$notes = Get-Content -LiteralPath $releaseNotes -Raw
+if ($Version -eq '0.1.6') {
+    $notes = $notes.Replace('Installation hors ligne et recette propre requises avant publication.', 'Installation, lancement, désinstallation et recette hors ligne Windows propre validés.')
+}
+$notes += @"
 
-## Installation
+## Validation et limites
 
-1. Telecharger NEXUS-VR-Setup.exe et SHA256SUMS.txt.
-2. Comparer l'empreinte SHA-256 du fichier avec SHA256SUMS.txt. L'installateur de test est non signe.
-3. Lancer NEXUS-VR-Setup.exe. Le redistribuable Visual C++ x64 est inclus.
-4. Ouvrir **Nexus City - Desktop** depuis le menu Demarrer. Utiliser ZQSD et la souris.
-
-Les essais Meta Quest 3, OpenXR, SteamVR, LAN et performances sont suivis separement.
+Build $($info.commit), Unreal Engine $($info.engine), Win64 Development. Préversion expérimentale, installateur non signé.
+SHA-256: ``$hash``.
 "@
-& gh release create $Tag $setup $sums $meta --repo $repo --target $info.commit --title "NEXUS VR $Tag" --prerelease --notes $notes
-if ($LASTEXITCODE -ne 0) { throw 'Release creation failed. Check GitHub before retrying; do not overwrite assets.' }
-& gh release view $Tag --repo $repo --json url,isPrerelease,assets
+if ($Version -eq '0.1.6') {
+    $notes += "`nEssais Windows hors ligne et desktop déclarés réalisés par le mainteneur. Quest 3/OpenXR, SteamVR, LAN et objectifs de performances restent non validés."
+} else {
+    $notes += "`nCompilation C++ et smoke test empaqueté déclarés réalisés. Les essais physiques Meta Quest 3/OpenXR et SteamVR, confort, LAN et cibles 72/90 Hz restent non validés."
+}
+& gh release create $tag $setup $sums $meta $releaseNotes --repo $repo --target $info.commit --title "NEXUS VR $tag" --prerelease --notes $notes
+if ($LASTEXITCODE -ne 0) { throw 'Échec de publication. Vérifier GitHub avant toute nouvelle tentative; ne pas écraser les pièces jointes.' }
+& gh release view $tag --repo $repo --json url,isPrerelease,assets

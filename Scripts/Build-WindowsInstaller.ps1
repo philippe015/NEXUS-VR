@@ -1,9 +1,11 @@
 # Run on Windows 11 with Unreal Engine 5.9, VS C++ and Inno Setup 6.3+.
 [CmdletBinding()]
 param(
-    [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.9',
+    [string]$EngineRoot = 'D:\UnrealEngine\UE_5.9',
     [string]$InnoCompiler = '',
     [string]$Output = '',
+    [ValidateSet('0.1.6','0.1.7')][string]$Version = '0.1.6',
+    [ValidateRange(1,99)][int]$ReleaseNumber = 1,
     [ValidateRange(1,2)][int]$MaxParallelActions = 1
 )
 $ErrorActionPreference = 'Stop'
@@ -13,6 +15,11 @@ Push-Location $root
 try {
     $commit = (& git rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0 -or $commit -notmatch '^[0-9a-f]{40}$') { throw 'Git checkout required.' }
+    $sourceBranch = (& git branch --show-current).Trim()
+    if (($Version -eq '0.1.6' -and $sourceBranch -ne 'main') -or
+        ($Version -eq '0.1.7' -and $sourceBranch -ne 'vr-0.1.7')) {
+        throw "Version $Version must be built from its designated source branch; current branch: $sourceBranch"
+    }
     $dirty = @(git status --porcelain)
     if ($LASTEXITCODE -ne 0 -or $dirty.Count -gt 0) { throw 'Use a clean checkout of the published sources before packaging.' }
     if (-not $InnoCompiler) {
@@ -28,7 +35,8 @@ try {
         }
     }
     if (-not $InnoCompiler -or -not (Test-Path -LiteralPath $InnoCompiler -PathType Leaf)) { throw 'Install Inno Setup 6.3+ or specify -InnoCompiler.' }
-    if (-not $Output) { $Output = Join-Path $root ('Saved\NexusWindowsRelease\' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')) }
+    if (-not $Output) { $Output = Join-Path 'D:\NexusBuilds' ('NEXUS-VR-' + $Version + '-Release-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')) }
+    $tag = if ($Version -eq '0.1.6') { "v0.1.6-windows-test.$ReleaseNumber" } else { "v0.1.7-vr-test.$ReleaseNumber" }
     $Output = [IO.Path]::GetFullPath($Output)
     if (Test-Path -LiteralPath $Output) { throw 'Choose a new output directory.' }
     New-Item -ItemType Directory -Path $Output | Out-Null
@@ -47,13 +55,21 @@ try {
     $containers = @(Get-ChildItem -LiteralPath (Join-Path $gameRoot 'NexusVR') -Recurse -File | Where-Object { $_.Extension -in @('.pak','.ucas') })
     if ($containers.Count -eq 0) { throw 'Cooked game containers not found.' }
     $iss = Join-Path $root 'Installer\NexusVR.iss'
-    & $InnoCompiler "/DPackageDir=$gameRoot" "/DSetupOutput=$Output" $iss
+    & $InnoCompiler "/DPackageDir=$gameRoot" "/DSetupOutput=$Output" "/DAppVersion=$Version" $iss
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
     $setup = Join-Path $Output 'NEXUS-VR-Setup.exe'
     if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Installer missing.' }
     $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  NEXUS-VR-Setup.exe" | Set-Content -LiteralPath (Join-Path $Output 'SHA256SUMS.txt') -Encoding ascii
-    [ordered]@{commit=$commit;sha256=$hash;version='0.1.6';configuration='Development';platform='Win64';signed=$false} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Output 'build-info.json') -Encoding ascii
+    $branch = $sourceBranch
+    $engineInfo = Get-Content -LiteralPath (Join-Path $EngineRoot 'Engine\Build\Build.version') -Raw | ConvertFrom-Json
+    [ordered]@{commit=$commit;branch=$branch;tag=$tag;sha256=$hash;version=$Version;configuration='Development';platform='Win64';engine="5.9.0-$($engineInfo.Changelist)";signed=$false;experimental=$true} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Output 'build-info.json') -Encoding ascii
+    $notes = if ($Version -eq '0.1.6') {
+        @("# NEXUS VR $tag",'', 'Préversion expérimentale Windows 11 x64. Installation hors ligne et recette propre requises avant publication.', '', 'Quest 3/OpenXR, SteamVR et performances VR ne sont pas validés.') -join "`n"
+    } else {
+        @("# NEXUS VR $tag",'', 'Préversion expérimentale issue de la branche vr-0.1.7.', '', 'N’inclut aucune déclaration de validation Quest 3, SteamVR, OpenXR matériel, confort ni cadence 72/90 Hz tant que ces essais ne sont pas réalisés.') -join "`n"
+    }
+    Set-Content -LiteralPath (Join-Path $Output 'RELEASE-NOTES.md') -Value $notes -Encoding utf8
     Write-Host "Installer: $setup"
     Write-Host 'Test install, desktop launch and uninstall before publishing. OpenXR and LAN require separate tests.'
 } finally { Pop-Location }

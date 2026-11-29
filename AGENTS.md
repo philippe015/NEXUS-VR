@@ -20,4 +20,13 @@
 - Pour chaque étape validée, actualiser le README, la feuille de route et le site GitHub Pages dans `docs/`. Publier les captures réelles et un commit explicatif en français avec un push ordinaire. Vérifier les fichiers indexés. Garder hors de Git les identifiants, données personnelles, binaires compilés, caches, journaux et sauvegardes locales.
 
 - Si PowerShell bloque l’exécution d’un script, ne pas employer `Bypass`, ne pas changer de stratégie et ne pas désactiver les protections. Diagnostiquer avec des commandes inline en lecture seule et des interfaces documentées disponibles; signaler les capteurs inaccessibles. Une compilation exige la surveillance prescrite, sans supposer de valeur manquante.
+## Programme de préversions publiques
+
+- Utiliser des numéros croissants et des tags distincts : `v0.1.6-windows-test.N` pour le candidat Windows v0.1.6 depuis `main`, `v0.1.7-vr-test.N` pour v0.1.7 depuis `vr-0.1.7`. Ne jamais réutiliser une étiquette ni remplacer un EXE publié.
+- Chaque build de préversion contient `NEXUS-VR-Setup.exe`, `SHA256SUMS.txt`, `build-info.json` (commit, branche, moteur, plateforme, tag et SHA-256) et `RELEASE-NOTES.md`. Les notes énumèrent explicitement les tests réalisés et non réalisés; qualifier l’installateur d’expérimental et non signé.
+- v0.1.6 ne peut être publiée qu’après installation, lancement et désinstallation confirmés, plus recette hors ligne réelle sur Windows 11 sans Unreal Engine ni Visual Studio. v0.1.7-vr-test.N exige compilation C++ réussie et smoke test réel du paquet; les essais Quest/OpenXR/SteamVR et FPS ne sont indiqués validés que s’ils ont été réalisés sur le matériel correspondant.
+- Le TEST CENTER doit seulement écrire les rapports localement. Anonymiser par défaut, laisser l’utilisateur consulter et modifier le niveau d’anonymisation avant export, ne jamais envoyer de données automatiquement et ne jamais intégrer de jeton GitHub. L’ouverture du formulaire issue est une action utilisateur séparée; avertir que les issues sont publiques.
+- Pour trier les retours, relever la version/tag, commit, SHA-256, OS, matériel, runtime OpenXR actif, étapes exactes, résultat attendu/observé, fréquence et journaux expurgés. Reproduire l’anomalie sur la version et la carte indiquées avant de la corriger; ajouter un test de régression, documenter le résultat, puis publier le correctif dans une nouvelle préversion numérotée. Ne pas inclure les données personnelles/journaux bruts dans Git.
+- README et GitHub Pages indiquent la dernière préversion réellement présente dans GitHub Releases, avec le lien direct. Si aucune n’est publiée, l’indiquer explicitement et ne pas présenter un candidat de staging comme un téléchargement disponible.
+
 Auteur du projet : Philou Cyberpunk.

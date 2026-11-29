@@ -91,6 +91,12 @@ private:
     UPROPERTY() TObjectPtr<UInputAction> MenuAction;
     UPROPERTY() TObjectPtr<UTextRenderComponent> MenuText;
     bool bMenuOpen = false;
+    bool bTestCenterOpen = false;
+    bool bAnonymizeTestReport = true;
+    FString TestReportJson;
+    FString TestReportText;
+    FString TestReportStatus;
+    int32 TestReportScrollOffset = 0;
     bool bMigrationVolunteer=false;
     bool bRemoteVolunteer=false;
     FGuid PendingTransferId;
@@ -104,6 +110,11 @@ private:
     void ToggleMenu();
     void RefreshMenu();
     void ConfirmMenu();
+    void MenuPrevious();
+    void MenuNext();
+    void MenuConfirm();
+    void BuildTestReport();
+    bool ExportTestReport(bool bJson);
     int32 MenuCount() const;
     FNexusTrackedPose CapturePose() const;
     bool AcceptPose(const FNexusTrackedPose& Pose);

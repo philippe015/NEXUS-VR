@@ -10,6 +10,18 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformFileManager.h"
+#include "HAL/PlatformProcess.h"
+#include "HAL/PlatformProperties.h"
+#include "HAL/PlatformMemory.h"
+#include "Misc/EngineVersion.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Misc/App.h"
+#include "Algo/Reverse.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 #include "HeadMountedDisplayFunctionLibrary.h"
@@ -208,6 +220,9 @@ void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     }
     if (MenuAction) E->BindAction(MenuAction,ETriggerEvent::Started,this,&ANexusVRCharacter::ToggleMenu);
     Input->BindKey(EKeys::M,IE_Pressed,this,&ANexusVRCharacter::ToggleMenu);
+    Input->BindKey(EKeys::Up,IE_Pressed,this,&ANexusVRCharacter::MenuPrevious);
+    Input->BindKey(EKeys::Down,IE_Pressed,this,&ANexusVRCharacter::MenuNext);
+    Input->BindKey(EKeys::Enter,IE_Pressed,this,&ANexusVRCharacter::MenuConfirm);
     Input->BindAxis(TEXT("NexusWalkForward"), this, &ANexusVRCharacter::WalkForward);
     Input->BindAxis(TEXT("NexusWalkRight"), this, &ANexusVRCharacter::WalkRight);
     Input->BindAxis(TEXT("NexusLookYaw"), this, &ANexusVRCharacter::LookYaw);
@@ -658,16 +673,17 @@ void ANexusVRCharacter::Tick(float Delta)
 
 int32 ANexusVRCharacter::MenuCount() const
 {
+    if (bTestCenterOpen) return 9;
     const auto* GI=GetGameInstance();
     const auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
-    return 8+(S?FMath::Min(5,S->Results().Num()):0);
+    return 9+(S?FMath::Min(5,S->Results().Num()):0);
 }
 void ANexusVRCharacter::ToggleMenu()
 {
     if (!IsLocallyControlled()) return;
     bMenuOpen=!bMenuOpen;
     MenuText->SetVisibility(bMenuOpen);
-    if (!bMenuOpen) return;
+    if (!bMenuOpen) { bTestCenterOpen=false; return; }
     StopDesktopSprint();
     StopDesktopCrouch();
     ReleaseDesktopGrab();
@@ -680,6 +696,29 @@ void ANexusVRCharacter::ToggleMenu()
 }
 void ANexusVRCharacter::RefreshMenu()
 {
+    if (bTestCenterOpen)
+    {
+        MenuIndex=FMath::Clamp(MenuIndex,0,MenuCount()-1);
+        const TArray<FString> Items={
+            TEXT("RETOUR AU MENU"), TEXT("ACTUALISER LE RAPPORT"),
+            TEXT("APERÇU : PAGE PRÉCÉDENTE"), TEXT("APERÇU : PAGE SUIVANTE"),
+            bAnonymizeTestReport?TEXT("ANONYMISATION : OUI (changer)"):TEXT("ANONYMISATION : NON (changer)"),
+            TEXT("EXPORTER JSON"), TEXT("EXPORTER TXT"),
+            TEXT("OUVRIR LE FORMULAIRE GITHUB"), TEXT("EXPORTER JSON + TXT")};
+        FString Text=TEXT("NEXUS VR | TEST CENTER\nRapport local : aucune transmission automatique.\n\n");
+        if (TestReportText.IsEmpty()) BuildTestReport();
+        const int32 PageLength=1100;
+        TestReportScrollOffset=FMath::Clamp(TestReportScrollOffset,0,FMath::Max(0,TestReportText.Len()-1));
+        Text+=FString::Printf(TEXT("APERÇU %d / %d\n"),TestReportScrollOffset/PageLength+1,
+            FMath::Max(1,FMath::DivideAndRoundUp(TestReportText.Len(),PageLength)));
+        Text+=TestReportText.Mid(TestReportScrollOffset,PageLength)+TEXT("\n\n");
+        if (!TestReportStatus.IsEmpty()) Text+=TestReportStatus+TEXT("\n\n");
+        for (int32 I=0;I<Items.Num();++I)
+            Text+=(I==MenuIndex?TEXT("> "):TEXT("  "))+Items[I]+TEXT("\n");
+        Text+=TEXT("\nStick droit : choix | A : OK | B : fermer");
+        MenuText->SetText(FText::FromString(Text));
+        return;
+    }
     auto* GI=GetGameInstance();
     auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
     if (!S) return;
@@ -690,7 +729,7 @@ void ANexusVRCharacter::RefreshMenu()
     Text+=S->LocalMetrics()+TEXT("\n");
     if (bMigrationVolunteer) Text+=TEXT("VOLONTAIRE REPRISE : OUI\n");
     Text+=S->GetStatus()+TEXT("\n\n");
-    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU"),TEXT("REJOINDRE MEILLEUR HOTE"),TEXT("VOLONTAIRE POUR REPRISE"),TEXT("PREPARER TRANSFERT"),TEXT("REPRENDRE SAUVEGARDE")};
+    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU"),TEXT("REJOINDRE MEILLEUR HOTE"),TEXT("VOLONTAIRE POUR REPRISE"),TEXT("PREPARER TRANSFERT"),TEXT("REPRENDRE SAUVEGARDE"),TEXT("TEST CENTER / DIAGNOSTICS")};
     const auto& R=S->Results();
     for (int32 I=0;I<FMath::Min(5,R.Num());++I)
     {
@@ -708,6 +747,25 @@ void ANexusVRCharacter::RefreshMenu()
 }
 void ANexusVRCharacter::ConfirmMenu()
 {
+    if (bTestCenterOpen)
+    {
+        switch (MenuIndex)
+        {
+            case 0: bTestCenterOpen=false; MenuIndex=8; RefreshMenu(); return;
+            case 1: BuildTestReport(); TestReportStatus=TEXT("Rapport actualisé. Parcourez toutes les pages avant partage."); RefreshMenu(); return;
+            case 2: TestReportScrollOffset=FMath::Max(0,TestReportScrollOffset-900); RefreshMenu(); return;
+            case 3: TestReportScrollOffset=FMath::Min(FMath::Max(0,TestReportText.Len()-1),TestReportScrollOffset+900); RefreshMenu(); return;
+            case 4: bAnonymizeTestReport=!bAnonymizeTestReport; BuildTestReport(); TestReportScrollOffset=0;
+                TestReportStatus=bAnonymizeTestReport?TEXT("Anonymisation activée."):TEXT("Attention : le rapport peut contenir des données identifiantes.");
+                RefreshMenu(); return;
+            case 5: ExportTestReport(true); RefreshMenu(); return;
+            case 6: ExportTestReport(false); RefreshMenu(); return;
+            case 7: FPlatformProcess::LaunchURL(TEXT("https://github.com/philippe015/NEXUS-VR/issues/new/choose"),nullptr,nullptr);
+                TestReportStatus=TEXT("Formulaire ouvert dans le navigateur. Aucune donnée n’a été envoyée."); RefreshMenu(); return;
+            case 8: ExportTestReport(true); ExportTestReport(false); RefreshMenu(); return;
+            default: return;
+        }
+    }
     auto* GI=GetGameInstance();
     auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
     if (MenuIndex==3) { ToggleMenu(); return; }
@@ -721,8 +779,133 @@ void ANexusVRCharacter::ConfirmMenu()
         case 5: VolunteerForMigration(); break;
         case 6: PrepareMigration(); break;
         case 7: S->ResumeCheckpoint(); break;
-        default: S->Join(MenuIndex-8); break;
+        case 8:
+            bTestCenterOpen=true; MenuIndex=0; BuildTestReport(); RefreshMenu(); return;
+        default: S->Join(MenuIndex-9); break;
     }
+}
+
+void ANexusVRCharacter::MenuPrevious()
+{
+    if (!bDesktopControls || !bMenuOpen) return;
+    MenuIndex=(MenuIndex-1+MenuCount())%MenuCount();
+    RefreshMenu();
+}
+void ANexusVRCharacter::MenuNext()
+{
+    if (!bDesktopControls || !bMenuOpen) return;
+    MenuIndex=(MenuIndex+1)%MenuCount();
+    RefreshMenu();
+}
+void ANexusVRCharacter::MenuConfirm()
+{
+    if (bDesktopControls && bMenuOpen) ConfirmMenu();
+}
+
+void ANexusVRCharacter::BuildTestReport()
+{
+    TestReportScrollOffset=0;
+    const bool bXRAvailable=GEngine && GEngine->XRSystem.IsValid();
+    const FString Runtime=bXRAvailable?GEngine->XRSystem->GetSystemName().ToString():TEXT("Aucun système XR déclaré");
+    const bool bHeadsetEnabled=UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled();
+    const FString PlatformName=ANSI_TO_TCHAR(FPlatformProperties::PlatformName());
+    const FPlatformMemoryStats Memory=FPlatformMemory::GetStats();
+    const float FrameMs=GetWorld() && GetWorld()->GetDeltaSeconds()>0.f
+        ? GetWorld()->GetDeltaSeconds()*1000.f : 0.f;
+    auto Anonymize=[this](FString Value)
+    {
+        if (!bAnonymizeTestReport) return Value;
+        const FString ProjectPath=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
+        if (!ProjectPath.IsEmpty()) Value.ReplaceInline(*ProjectPath,TEXT("<PROJET>"),ESearchCase::IgnoreCase);
+        const FString User=FPlatformProcess::UserName();
+        if (!User.IsEmpty()) Value.ReplaceInline(*User,TEXT("<UTILISATEUR>"),ESearchCase::IgnoreCase);
+        const FString Computer=FPlatformProcess::ComputerName();
+        if (!Computer.IsEmpty()) Value.ReplaceInline(*Computer,TEXT("<PC>"),ESearchCase::IgnoreCase);
+        return Value;
+    };
+    TArray<FString> RelevantLogLines;
+    FString RawLog;
+    const FString LogPath=FPaths::Combine(FPaths::ProjectLogDir(),FString(FApp::GetProjectName())+TEXT(".log"));
+    if (FFileHelper::LoadFileToString(RawLog,*LogPath))
+    {
+        TArray<FString> Lines;
+        RawLog.ParseIntoArrayLines(Lines);
+        for (int32 I=Lines.Num()-1;I>=0 && RelevantLogLines.Num()<16;--I)
+        {
+            const FString& Line=Lines[I];
+            if (Line.Contains(TEXT("Error:"),ESearchCase::IgnoreCase)
+                || Line.Contains(TEXT("Fatal error"),ESearchCase::IgnoreCase)
+                || Line.Contains(TEXT("LogD3D12RHI"),ESearchCase::IgnoreCase)
+                || Line.Contains(TEXT("LogOpenXR"),ESearchCase::IgnoreCase))
+                RelevantLogLines.Add(Anonymize(Line.Left(500)));
+        }
+        Algo::Reverse(RelevantLogLines);
+    }
+    if (RelevantLogLines.IsEmpty()) RelevantLogLines.Add(TEXT("Aucune erreur D3D12/OpenXR récente trouvée dans le journal accessible."));
+
+    const auto* GI=GetGameInstance();
+    const auto* Sessions=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
+    const FString Map=GetWorld()?GetWorld()->GetMapName():TEXT("Indisponible");
+    const bool bLeftTracked=LeftHand && LeftHand->IsTracked();
+    const bool bRightTracked=RightHand && RightHand->IsTracked();
+    const bool bAimTracked=RightAim && RightAim->IsTracked();
+    const double FreeGiB=Memory.AvailablePhysical>0
+        ? static_cast<double>(Memory.AvailablePhysical)/1073741824.0 : -1.0;
+
+    TSharedRef<FJsonObject> Report=MakeShared<FJsonObject>();
+    Report->SetStringField(TEXT("product"),TEXT("NEXUS VR Public Test Program"));
+    Report->SetStringField(TEXT("engine"),FEngineVersion::Current().ToString());
+    Report->SetStringField(TEXT("platform"),PlatformName);
+    Report->SetStringField(TEXT("map"),Map);
+    Report->SetStringField(TEXT("openxrRuntime"),Runtime);
+    Report->SetStringField(TEXT("openxrRuntimeNote"),TEXT("Nom du système XR Unreal; vérifier le runtime OpenXR actif dans les journaux et le panneau du runtime."));
+    Report->SetStringField(TEXT("sessionMetrics"),Sessions?Sessions->LocalMetrics():TEXT("Indisponible"));
+    Report->SetStringField(TEXT("cpuGpuFrameTimings"),TEXT("Non exposés par cette version du rapport; mesure séparée requise."));
+    Report->SetNumberField(TEXT("lastFrameMs"),FrameMs);
+    Report->SetNumberField(TEXT("instantFpsEstimate"),FrameMs>0.f?1000.f/FrameMs:0.f);
+    Report->SetNumberField(TEXT("availableRamGiB"),FreeGiB);
+    Report->SetBoolField(TEXT("headsetEnabled"),bHeadsetEnabled);
+    Report->SetBoolField(TEXT("leftControllerTracked"),bLeftTracked);
+    Report->SetBoolField(TEXT("rightControllerTracked"),bRightTracked);
+    Report->SetBoolField(TEXT("rightAimTracked"),bAimTracked);
+    Report->SetBoolField(TEXT("leftGripHeld"),bLocalLeftGrip);
+    Report->SetBoolField(TEXT("rightGripHeld"),bLocalRightGrip);
+    Report->SetBoolField(TEXT("leftObjectHeld"),LeftHandle && LeftHandle->GetGrabbedComponent()!=nullptr);
+    Report->SetBoolField(TEXT("rightObjectHeld"),RightHandle && RightHandle->GetGrabbedComponent()!=nullptr);
+    Report->SetBoolField(TEXT("anonymized"),bAnonymizeTestReport);
+    TArray<TSharedPtr<FJsonValue>> LogValues;
+    for (const FString& Line:RelevantLogLines) LogValues.Add(MakeShared<FJsonValueString>(Line));
+    Report->SetArrayField(TEXT("recentErrorsAndXRDiagnostics"),LogValues);
+    auto Writer=TJsonWriterFactory<>::Create(&TestReportJson);
+    FJsonSerializer::Serialize(Report,Writer);
+
+    TestReportText=FString::Printf(
+        TEXT("Moteur: %s | Plateforme: %s | Carte: %s\nSystème XR (à recouper avec le runtime actif): %s | casque actif: %s\n" )
+        TEXT("Contrôleurs: gauche=%s, droit=%s, visée=%s | saisie: gauche=%s, droite=%s\n" )
+        TEXT("Image courante: %.2f ms (estimation %.1f FPS; ce n’est pas une mesure casque) | RAM libre: %.2f Gio | %s\n" )
+        TEXT("Anonymisé: %s\nÉvénements récents:\n%s"),
+        *FEngineVersion::Current().ToString(),*PlatformName,*Map,*Runtime,
+        bHeadsetEnabled?TEXT("oui"):TEXT("non"),bLeftTracked?TEXT("suivi"):TEXT("non suivie"),
+        bRightTracked?TEXT("suivi"):TEXT("non suivie"),bAimTracked?TEXT("suivi"):TEXT("non suivie"),
+        bLocalLeftGrip?TEXT("oui"):TEXT("non"),bLocalRightGrip?TEXT("oui"):TEXT("non"),
+        FrameMs,FrameMs>0.f?1000.f/FrameMs:0.f,FreeGiB,* (Sessions?Sessions->LocalMetrics():TEXT("métriques indisponibles")),
+        bAnonymizeTestReport?TEXT("oui"):TEXT("NON — vérifier les chemins et noms avant partage"),*FString::Join(RelevantLogLines,TEXT("\n")));
+}
+
+bool ANexusVRCharacter::ExportTestReport(bool bJson)
+{
+    BuildTestReport();
+    const FString Directory=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("TestReports"));
+    if (!FPlatformFileManager::Get().GetPlatformFile().CreateDirectoryTree(*Directory))
+    { TestReportStatus=TEXT("Échec de création du dossier local de rapports."); return false; }
+    const FString Extension=bJson?TEXT("json"):TEXT("txt");
+    const FString Filename=FString::Printf(TEXT("NEXUS-VR-TestReport-%s.%s"),*FDateTime::UtcNow().ToString(TEXT("%Y%m%d-%H%M%S")),*Extension);
+    const FString Path=FPaths::Combine(Directory,Filename);
+    const FString& Contents=bJson?TestReportJson:TestReportText;
+    if (!FFileHelper::SaveStringToFile(Contents,*Path))
+    { TestReportStatus=TEXT("Échec d’écriture du rapport local."); return false; }
+    TestReportStatus=FString::Printf(TEXT("Rapport enregistré localement : %s"),*Filename);
+    return true;
 }
 
 void ANexusVRCharacter::VolunteerForMigration()
