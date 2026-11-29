@@ -2,7 +2,7 @@
 
 Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 
-**Dernière préversion publiée : aucune.** Le candidat `v0.1.6-windows-test.1` est préparé, mais la recette hors ligne sur Windows 11 sans Unreal Engine ni Visual Studio n’est pas terminée. Il n’y a donc pas encore de lien de téléchargement public. [Voir les Releases GitHub](https://github.com/philippe015/NEXUS-VR/releases) · [Recette et critères](PROGRAMME-TESTEURS.md) · [Guide Windows](INSTALLATION-WINDOWS.md#recette-hors-ligne-et-clavier-azerty)
+**Télécharger la préversion expérimentale Windows 11 x64 : [NEXUS-VR-Setup.exe](https://github.com/philippe015/NEXUS-VR/releases/download/v0.1.6-windows-test.1/NEXUS-VR-Setup.exe)** · [SHA256SUMS.txt](https://github.com/philippe015/NEXUS-VR/releases/download/v0.1.6-windows-test.1/SHA256SUMS.txt) · [Notes et limites](https://github.com/philippe015/NEXUS-VR/releases/tag/v0.1.6-windows-test.1). SHA-256 : `f546ba2f7cdfcff207817c19726140f88abed76e9a28bb5541f97519acce14de`. Préversion non signée; les 11 essais utilisateur sur l’Acer sont confirmés. La recette hors ligne sur Windows 11 propre sans outils de développement reste à faire. [Critères](PROGRAMME-TESTEURS.md) · [Guide Windows](INSTALLATION-WINDOWS.md#recette-hors-ligne-et-clavier-azerty).
 
 **Statut v0.1.6-dev** — Nexus City jouable sans casque dans l’éditeur Linux. Le jeu Win64 a compilé et les deux cartes ont passé la cuisson sous Unreal Engine 5.9.0. La recette Windows de diffusion et les essais Quest 3 restent à terminer.
 
