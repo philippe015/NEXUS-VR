@@ -4,6 +4,7 @@ Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent 
 
 | Version | Objectifs | État |
 |---|---|---|
+| v0.1.7 | Meta Quest 3, OpenXR et SteamVR; mains et prises physiques; locomotion et interactions du pavillon 03; confort et mesures | Mappings régénérés et vérifiés par MCP dans un clone: 14 entrées uniques (7 actions × 2 profils). Prototype C++ de mains 3D avec fermeture visuelle et arc de téléportation ajouté; tests statiques réussis, compilation C++ en attente. Le pavillon actuel n’a pas de portes interactives. TEST CENTER et exports de diagnostics ajoutés au code mais compilation en attente; réglages qualité/confort et validation en jeu/casque restent à faire. Aucune préversion v0.1.7 publiée. Voir [plan VR](VR-ROADMAP-017.md) |
 | v0.1 | Prototype OpenXR, locomotion, téléportation, mains et saisie | En développement — éditeur Linux compilé et essais PC sans casque validés, OpenXR à vérifier |
 | v0.1.6-dev | Pavillon 03 accessible, intérieur éclairé, course solo, saut et accroupissement au clavier | Validé en solo sous Linux dans l’éditeur |
 | v0.1.6-dev | Prérequis et version des cartes pour Windows 11 x64 | UE 5.9.0 CL 60738873, SDK validé avec Turnkey 5.9 et cible éditeur compilée avec MSVC v143 |
@@ -40,3 +41,6 @@ Cible initiale : 72 Hz, à vérifier en conditions réelles. 90 Hz seulement si 
 | v0.3 | Recherche sur les secteurs distribués |
 
 Voir [architecture NDN](NETWORK-ARCHITECTURE.md). Premières sources réseau publiées, aucune validation sur casque.
+
+
+| Programme testeurs | Préversions Windows numérotées | v0.1.6-test.1 préparée, publication bloquée par la recette hors ligne. v0.1.7-vr-test.1 attend compilation C++ et smoke test empaqueté. Dernière release publiée : aucune vérifiée au 29 novembre 2026. Voir [PROGRAMME-TESTEURS.md](PROGRAMME-TESTEURS.md) |

@@ -2,7 +2,7 @@
 
 Projet de jeu PCVR à monde ouvert, développé avec Unreal Engine 5.
 
-**Téléchargement Windows** — L’installateur corrigé est construit. La préversion GitHub attend la recette hors ligne sur un Windows 11 sans outils de développement. L’Acer utilise l’édition Famille, où Windows Sandbox est indisponible. [Guide de recette](INSTALLATION-WINDOWS.md#recette-hors-ligne-et-clavier-azerty)
+**Dernière préversion publiée : aucune.** Le candidat `v0.1.6-windows-test.1` est préparé, mais la recette hors ligne sur Windows 11 sans Unreal Engine ni Visual Studio n’est pas terminée. Il n’y a donc pas encore de lien de téléchargement public. [Voir les Releases GitHub](https://github.com/philippe015/NEXUS-VR/releases) · [Recette et critères](PROGRAMME-TESTEURS.md) · [Guide Windows](INSTALLATION-WINDOWS.md#recette-hors-ligne-et-clavier-azerty)
 
 **Statut v0.1.6-dev** — Nexus City jouable sans casque dans l’éditeur Linux. Le jeu Win64 a compilé et les deux cartes ont passé la cuisson sous Unreal Engine 5.9.0. La recette Windows de diffusion et les essais Quest 3 restent à terminer.
 
@@ -24,6 +24,9 @@ Sur Windows 11 x64, le moteur installé correspond à la version d’enregistrem
 
 ## Développement
 Le prototype OpenXR comprend une arène de 16 × 16 m, la téléportation, la rotation par crans et la saisie physique avec les contrôleurs. Les scripts Python de préparation créent les cartes manquantes et préservent les cartes existantes.
+
+### v0.1.7 — préparation VR
+La branche [`vr-0.1.7`](https://github.com/philippe015/NEXUS-VR/tree/vr-0.1.7) prépare Meta Quest 3/OpenXR et SteamVR. Le TEST CENTER est en développement dans le code C++: aperçu et anonymisation par défaut, exports JSON/TXT locaux et ouverture manuelle du formulaire GitHub. Les tests statiques passent; la compilation et les essais du menu dans le jeu restent à faire. Aucun envoi automatique n’est prévu. Les limitations VR et les critères des préversions sont détaillés dans le [programme de test](PROGRAMME-TESTEURS.md) et le [plan VR](VR-ROADMAP-017.md).
 
 ### Essayer Nexus City
 
