@@ -12,9 +12,9 @@
 #endif
 [Setup]
 #ifdef VrPreview
-AppId=NEXUS-VR-017-VR-Test
-DefaultDirName={autopf}\NEXUS VR 017 Test
-DefaultGroupName=NEXUS VR 017 Test
+AppId=NEXUS-VR-017-VR-Test-2
+DefaultDirName={autopf}\NEXUS VR 017 Test 2
+DefaultGroupName=NEXUS VR 017 Test 2
 #else
 AppId=NEXUS-VR-Windows-Test
 DefaultDirName={autopf}\NEXUS VR Test
@@ -49,7 +49,7 @@ Name: "{group}\Nexus City - VR"; Filename: "{app}\NexusLauncher.exe"; WorkingDir
 Name: "{group}\Nexus City - Desktop"; Filename: "{app}\NexusLauncher.exe"; Parameters: "--desktop"; WorkingDir: "{app}"
 Name: "{group}\VRTest - OpenXR"; Filename: "{app}\NexusLauncher.exe"; Parameters: "--vrtest"; WorkingDir: "{app}"
 Name: "{group}\Uninstall NEXUS VR"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\NEXUS VR 017"; Filename: "{app}\NexusLauncher.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{commondesktop}\NEXUS VR 017 Test 2"; Filename: "{app}\NexusLauncher.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 #else
 Name: "{group}\Nexus City - Desktop"; Filename: "{app}\NexusVR.exe"; Parameters: "/Game/NexusVR/Maps/NexusCity -nohmd"; WorkingDir: "{app}"
 Name: "{group}\VRTest - OpenXR"; Filename: "{app}\NexusVR.exe"; Parameters: "/Game/NexusVR/Maps/VRTest -vr"; WorkingDir: "{app}"
