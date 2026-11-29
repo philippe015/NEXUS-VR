@@ -373,7 +373,7 @@ void ANexusVRCharacter::UpdateTeleportPreview()
     if (TeleportLandingMarker)
     {
         TeleportLandingMarker->SetWorldLocation(bOnNav ? NavPoint.Location : LandingHit.ImpactPoint);
-        TeleportLandingMarker->SetVisibility(bHit);
+        TeleportLandingMarker->SetVisibility(bTeleportDestinationValid);
     }
 }
 void ANexusVRCharacter::ApplyTeleport()

@@ -12,6 +12,7 @@ def main():
     assert 'TEXT("%sFinger%d")' in SOURCE and "TEXT(\"Thumb\")" in SOURCE
     assert "BeginTeleportAim" in HEADER and "UpdateTeleportPreview" in HEADER
     assert "TeleportArcMeshes" in SOURCE and "TeleportLandingMarker" in SOURCE
+    assert "SetVisibility(bTeleportDestinationValid)" in SOURCE
     assert "ProjectPointToNavigation" in SOURCE and "NexusTestFloor" in SOURCE
     assert "NexusInteractableDoor" in SOURCE
     assert "ETriggerEvent::Started, this, &ANexusVRCharacter::BeginTeleportAim" in SOURCE
