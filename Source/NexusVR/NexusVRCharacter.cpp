@@ -37,6 +37,7 @@
 #include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
 #include "EnhancedInputComponent.h"
+#include "EnhancedPlayerInput.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -46,10 +47,19 @@
 #include "NavigationSystem.h"
 #include "PhysicsEngine/PhysicsHandleComponent.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogNexusMotionController, Log, All);
+
 namespace
 {
     constexpr float WalkSpeed = 160.f;
     constexpr float StickDeadZone = .2f;
+    constexpr float GripReleaseThreshold = .35f;
+
+    float GripPressure(const FInputActionValue& Value)
+    {
+        return Value.GetValueType() == EInputActionValueType::Boolean
+            ? (Value.Get<bool>() ? 1.f : 0.f) : Value.Get<float>();
+    }
     constexpr TCHAR LocomotionSection[] = TEXT("NexusVR.Locomotion");
 
     float ScaleMovementAxis(float Input)
@@ -228,6 +238,8 @@ void ANexusVRCharacter::UnPossessed()
     StopDesktopSprint();
     bDesktopHolding = false;
     bLocalLeftGrip = bLocalRightGrip = false;
+    bControllerWasTracked[0] = bControllerWasTracked[1] = false;
+    bGripRequiresNeutral[0] = bGripRequiresNeutral[1] = false;
     Super::UnPossessed();
 }
 void ANexusVRCharacter::EndPlay(const EEndPlayReason::Type Reason)
@@ -576,34 +588,89 @@ void ANexusVRCharacter::UpdateDesktopGrab()
 }
 void ANexusVRCharacter::UpdateGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle)
 {
-    if (!Handle->GetGrabbedComponent()) return;
-    if (!HandTracked(Hand)) { Handle->ReleaseComponent(); return; }
+    UPrimitiveComponent* Component = Handle->GetGrabbedComponent();
+    if (!Component) return;
+    if (!HandTracked(Hand) || !IsValid(Component) || !Component->IsSimulatingPhysics())
+    {
+        Handle->ReleaseComponent();
+        if (IsLocallyControlled())
+        {
+            const bool bLeft = Hand == LeftHand.Get();
+            UE_LOG(LogNexusMotionController, Warning, TEXT("Grip recovered: invalid tracking or physics (%s)."), bLeft ? TEXT("left") : TEXT("right"));
+            RecoverLocalGrip(bLeft);
+        }
+        return;
+    }
     Handle->SetTargetLocationAndRotation(Hand->GetComponentLocation(),Hand->GetComponentRotation());
 }
 void ANexusVRCharacter::GripLeft(const FInputActionValue& V)
 {
-    const float Pressure = V.GetValueType()==EInputActionValueType::Boolean ? (V.Get<bool>()?1.f:0.f) : V.Get<float>();
+    const float Pressure = GripPressure(V);
     if (Pressure >= .55f) SendGrip(true,true);
-    else if (Pressure < .35f) SendGrip(true,false);
+    else if (Pressure < GripReleaseThreshold) SendGrip(true,false);
 }
 void ANexusVRCharacter::GripRight(const FInputActionValue& V)
 {
-    const float Pressure = V.GetValueType()==EInputActionValueType::Boolean ? (V.Get<bool>()?1.f:0.f) : V.Get<float>();
+    const float Pressure = GripPressure(V);
     if (Pressure >= .55f) SendGrip(false,true);
-    else if (Pressure < .35f) SendGrip(false,false);
+    else if (Pressure < GripReleaseThreshold) SendGrip(false,false);
 }
 void ANexusVRCharacter::ReleaseLeft(){SendGrip(true,false);}
 void ANexusVRCharacter::ReleaseRight(){SendGrip(false,false);}
 void ANexusVRCharacter::SendGrip(bool bLeft, bool bPressed)
 {
-    if (bMenuOpen && bPressed) return;
+    const int32 Index = bLeft ? 0 : 1;
+    UMotionControllerComponent* Hand = bLeft ? LeftHand.Get() : RightHand.Get();
+    if (bPressed && (bMenuOpen || !bXRControlModeActive || bGripRequiresNeutral[Index] || !Hand->IsTracked())) return;
+    if (!bPressed && !bLeft && bDesktopHolding) return;
     bool& bPrevious = bLeft ? bLocalLeftGrip : bLocalRightGrip;
-    if (bPrevious == bPressed) return;
+    if (bPrevious == bPressed)
+    {
+        UPhysicsHandleComponent* Handle = bLeft ? LeftHandle.Get() : RightHandle.Get();
+        if (!bPressed && HasAuthority() && Handle->GetGrabbedComponent())
+            ApplyGrip(bLeft, false);
+        return;
+    }
     bPrevious = bPressed;
     SetHandGripVisual(bLeft, bPressed);
     if (HasAuthority()) ApplyGrip(bLeft,bPressed);
     else ServerGrip(bLeft,bPressed);
 }
+void ANexusVRCharacter::RecoverLocalGrip(bool bLeft)
+{
+    bGripRequiresNeutral[bLeft ? 0 : 1] = true;
+    SendGrip(bLeft, false);
+    if (!bLeft) EndTeleportAim();
+}
+
+void ANexusVRCharacter::RefreshLocalGrip(bool bLeft, const UEnhancedPlayerInput* Input)
+{
+    const int32 Index = bLeft ? 0 : 1;
+    UMotionControllerComponent* Hand = bLeft ? LeftHand.Get() : RightHand.Get();
+    const bool bTracked = bXRControlModeActive && Hand->IsTracked();
+    Hand->SetVisibility(bTracked, true);
+    if (!bTracked)
+    {
+        if (bControllerWasTracked[Index])
+        {
+            UE_LOG(LogNexusMotionController, Warning, TEXT("Controller tracking lost (%s); grip released."), bLeft ? TEXT("left") : TEXT("right"));
+            RecoverLocalGrip(bLeft);
+        }
+        bControllerWasTracked[Index] = false;
+        return;
+    }
+    if (!bControllerWasTracked[Index] && bGripRequiresNeutral[Index])
+        UE_LOG(LogNexusMotionController, Log, TEXT("Controller tracking restored (%s)."), bLeft ? TEXT("left") : TEXT("right"));
+    bControllerWasTracked[Index] = true;
+
+    const UInputAction* Action = bLeft ? LeftGripAction.Get() : RightGripAction.Get();
+    if (Input && Action && GripPressure(Input->GetActionValue(Action)) < GripReleaseThreshold)
+    {
+        SendGrip(bLeft, false);
+        bGripRequiresNeutral[Index] = false;
+    }
+}
+
 void ANexusVRCharacter::SetHandGripVisual(bool bLeft, bool bGripping)
 {
     auto& Parts = bLeft ? LeftHandMeshes : RightHandMeshes;
@@ -621,7 +688,7 @@ void ANexusVRCharacter::ApplyGrip(bool bLeft, bool bPressed)
     if (!bPressed) { Handle->ReleaseComponent(); return; }
     const double Now = GetWorld()->GetTimeSeconds();
     double& Last = LastGripPress[bLeft ? 0 : 1];
-    if (Now-Last < .15) return;
+    if (!IsLocallyControlled() && Now-Last < .15) return;
     Last = Now;
     TryGrab(bLeft ? LeftHand.Get() : RightHand.Get(),Handle,bLeft ? RightHandle.Get() : LeftHandle.Get());
 }
@@ -695,6 +762,10 @@ void ANexusVRCharacter::Tick(float Delta)
     if (IsLocallyControlled())
     {
         RefreshXRControlMode();
+        const auto* PC = Cast<APlayerController>(GetController());
+        const auto* EnhancedInput = PC ? Cast<UEnhancedPlayerInput>(PC->PlayerInput) : nullptr;
+        RefreshLocalGrip(true, EnhancedInput);
+        RefreshLocalGrip(false, EnhancedInput);
         if (auto* GI=GetGameInstance())
             if (auto* Reports=GI->GetSubsystem<UNexusBugReportSubsystem>())
                 Reports->RecordFrame(Delta,UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled(),
@@ -715,8 +786,6 @@ void ANexusVRCharacter::Tick(float Delta)
             if (HasAuthority()) AcceptPose(P);
             else ServerPose(P);
         }
-        if (!LeftHand->IsTracked()) SendGrip(true,false);
-        if (!RightHand->IsTracked()) SendGrip(false,false);
     }
     else
     {

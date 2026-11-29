@@ -207,7 +207,7 @@ internal sealed class NexusLauncher : Form
             if (!File.Exists(executable))
                 executable = Path.Combine(binaryDir, "NexusVR-Win64-Development.exe");
             string mapName = map.SelectedIndex == 1 ? "VRTest" : "NexusCity";
-            string userDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusVR-017-Test2");
+            string userDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusVR-017-Test3");
             logPath = Path.Combine(userDir, "Saved", "Logs", "NexusVR.log");
             Directory.CreateDirectory(Path.GetDirectoryName(logPath));
             attempt = Guid.NewGuid().ToString("N");

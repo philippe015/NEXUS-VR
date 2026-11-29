@@ -82,6 +82,8 @@ private:
     double LastGripPress[2] = {-100.0, -100.0};
     bool bLocalLeftGrip = false;
     bool bLocalRightGrip = false;
+    bool bControllerWasTracked[2] = {};
+    bool bGripRequiresNeutral[2] = {};
     bool bTeleportAiming = false;
     bool bTeleportDestinationValid = false;
     bool bTurnLatched = false;
@@ -129,6 +131,8 @@ private:
     void ApplyTeleport();
     void ApplyGrip(bool bLeft, bool bPressed);
     void SendGrip(bool bLeft, bool bPressed);
+    void RefreshLocalGrip(bool bLeft, const class UEnhancedPlayerInput* Input);
+    void RecoverLocalGrip(bool bLeft);
     void SetHandGripVisual(bool bLeft, bool bGripping);
     UFUNCTION(Server, Unreliable) void ServerPose(const FNexusTrackedPose& Pose);
     UFUNCTION(Server, Reliable) void ServerSnap(bool bRight);

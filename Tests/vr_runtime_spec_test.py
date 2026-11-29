@@ -41,6 +41,14 @@ def main():
     assert 'GetBool(LocomotionSection, TEXT("SmoothMovement")' in SOURCE
     assert 'SetBool(LocomotionSection, TEXT("SmoothMovement")' in SOURCE
     assert "GConfig->Flush(false, GGameUserSettingsIni)" in SOURCE
+    assert "RefreshLocalGrip(true, EnhancedInput);" in SOURCE
+    assert "RefreshLocalGrip(false, EnhancedInput);" in SOURCE
+    assert "RecoverLocalGrip(bLeft);" in SOURCE
+    assert "GripPressure(Input->GetActionValue(Action)) < GripReleaseThreshold" in SOURCE
+    assert "bGripRequiresNeutral[Index]" in SOURCE
+    assert "!Component->IsSimulatingPhysics()" in SOURCE
+    assert "!IsLocallyControlled() && Now-Last < .15" in SOURCE
+    assert "!bPressed && !bLeft && bDesktopHolding" in SOURCE
     assert "S->Join(MenuIndex-10)" in SOURCE
     assert 'launch.EnvironmentVariables["XR_RUNTIME_JSON"] = manifest' in LAUNCHER
     assert "bVRRequested = FParse::Param" in SOURCE
