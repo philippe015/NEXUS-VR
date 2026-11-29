@@ -1,4 +1,4 @@
-﻿# Programme public de test NEXUS VR
+# Programme public de test NEXUS VR
 
 ## État des préversions
 
@@ -18,11 +18,13 @@ Chaque numéro de test est incrémenté si une version précédente a été publ
 
 Pour v0.1.6, utiliser `main` et fournir les options `-DesktopTestPassed -OfflineTestPassed` seulement après les deux recettes réelles. Pour v0.1.7, utiliser `vr-0.1.7` et fournir `-CppBuildPassed -PackagedSmokeTestPassed` uniquement avec leurs preuves. Les builds sont limités à une action C++ simultanée par défaut.
 
-## TEST CENTER intégré
+## TEST CENTER et signalements automatiques
 
-Le menu expose l’aperçu d’un rapport local, l’anonymisation activée par défaut, les exports JSON et TXT et l’ouverture du formulaire [Rapport de test NEXUS VR](https://github.com/philippe015/NEXUS-VR/issues/new/choose). Le jeu n’envoie jamais le rapport et n’embarque aucun jeton GitHub. L’utilisateur relit le contenu et vérifie l’anonymisation avant d’attacher lui-même un fichier à une issue publique.
+Le TEST CENTER présente le rapport JSON/TXT, l’anonymisation et la file locale. Les rapports d’incident se forment localement à partir des erreurs Unreal, crash récupérable, avertissements OpenXR/RHI, pertes de suivi des contrôleurs et métriques disponibles. Le joueur peut révoquer à tout moment l’option d’envoi; elle est désactivée par défaut. Sans consentement, les rapports restent dans `Saved/IncidentQueue`. La file est reprise au démarrage et retentée lorsque l’accès réseau revient.
 
-Le rapport peut inclure le nom du système XR signalé par Unreal, la carte, l’état des contrôleurs/saisie, les métriques de frame et RAM accessibles ainsi que des extraits pertinents D3D12/OpenXR. L’estimation issue du tick n’est pas un test de fréquence casque; les temps CPU/GPU ne sont rapportés que si réellement disponibles. Les extraits de journaux peuvent contenir des informations sensibles : relire le rapport, masquer les chemins/noms ou ne pas le partager. Les fichiers vont sous `Saved/TestReports` et ne sont pas ajoutés à Git.
+Une activation explicite permet au client d’envoyer les rapports anonymisés uniquement sur un endpoint HTTPS configuré. Le service de référence est dans [`Services/report-api`](https://github.com/philippe015/NEXUS-VR/blob/vr-0.1.7/Services/report-api/README.md) : le jeton GitHub est un secret côté serveur, le Worker limite le débit et regroupe les incidents similaires avant création/commentaire d’une issue. Les issues GitHub sont publiques. Aucun endpoint n’est configuré, le service n’est pas déployé, le C++ n’est pas compilé et aucun test bout en bout n’a eu lieu. **Aucun rapport automatique n’est actuellement transmis.**
+
+Les rapports peuvent inclure version du jeu et commit, carte, runtime XR signalé par Unreal (à confirmer auprès du runtime actif), contrôleurs, FPS/temps de frame, RAM, mémoire vidéo disponible par RHI, compteurs d’erreurs et événements expurgés. Toute mesure inconnue reste explicitement inconnue; les estimations ne valident pas une cadence casque. Les rapports se trouvent sous `Saved/TestReports` et `Saved/IncidentQueue`; ces répertoires restent hors Git.
 
 ## Triage des retours
 

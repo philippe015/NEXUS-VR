@@ -43,4 +43,4 @@ Cible initiale : 72 Hz, à vérifier en conditions réelles. 90 Hz seulement si 
 Voir [architecture NDN](NETWORK-ARCHITECTURE.md). Premières sources réseau publiées, aucune validation sur casque.
 
 
-| Programme testeurs | Préversions Windows numérotées | v0.1.6-test.1 préparée, publication bloquée par la recette hors ligne. v0.1.7-vr-test.1 attend compilation C++ et smoke test empaqueté. Dernière release publiée : aucune vérifiée au 29 novembre 2026. Voir [PROGRAMME-TESTEURS.md](PROGRAMME-TESTEURS.md) |
+| Programme testeurs | Préversions et signalement automatique | v0.1.6-test.1 attend la recette hors ligne; v0.1.7-vr-test.1 attend compilation C++ et smoke test. Collecteur et récepteur en développement; non compilés/non déployés. Dernière release publiée : aucune vérifiée au 29 novembre 2026. Voir [PROGRAMME-TESTEURS.md](PROGRAMME-TESTEURS.md) et [récepteur](https://github.com/philippe015/NEXUS-VR/blob/vr-0.1.7/Services/report-api/README.md) |
