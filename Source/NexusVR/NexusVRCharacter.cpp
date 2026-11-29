@@ -22,6 +22,7 @@
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Algo/Reverse.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
@@ -48,6 +49,15 @@
 namespace
 {
     constexpr float WalkSpeed = 160.f;
+    constexpr float StickDeadZone = .2f;
+    constexpr TCHAR LocomotionSection[] = TEXT("NexusVR.Locomotion");
+
+    float ScaleMovementAxis(float Input)
+    {
+        const float Magnitude = FMath::Clamp((FMath::Abs(Input) - StickDeadZone) / (1.f - StickDeadZone), 0.f, 1.f);
+        return FMath::Sign(Input) * Magnitude;
+    }
+
     constexpr float SprintSpeed = 340.f;
 }
 
@@ -156,6 +166,8 @@ void ANexusVRCharacter::PawnClientRestart()
     RightAim->SetComponentTickEnabled(true);
     bVRRequested = FParse::Param(FCommandLine::Get(), TEXT("vr"))
         && !FParse::Param(FCommandLine::Get(), TEXT("nohmd"));
+    if (GConfig)
+        GConfig->GetBool(LocomotionSection, TEXT("SmoothMovement"), bSmoothMovement, GGameUserSettingsIni);
     RefreshXRControlMode();
     if (auto* PC = Cast<APlayerController>(GetController()))
         if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
@@ -287,7 +299,8 @@ void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 }
 void ANexusVRCharacter::MoveForward(const FInputActionValue& V)
 {
-    if (!bMenuOpen && bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
+    if (!bMenuOpen && bXRControlModeActive && bSmoothMovement)
+        AddMovementInput(FRotator(0, HMD->GetComponentRotation().Yaw, 0).Vector(), ScaleMovementAxis(V.Get<float>()));
 }
 void ANexusVRCharacter::WalkForward(float Value)
 {
@@ -332,7 +345,8 @@ void ANexusVRCharacter::StopDesktopCrouch()
 }
 void ANexusVRCharacter::MoveRight(const FInputActionValue& V)
 {
-    if (!bMenuOpen && bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw+90.f,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
+    if (!bMenuOpen && bXRControlModeActive && bSmoothMovement)
+        AddMovementInput(FRotator(0, HMD->GetComponentRotation().Yaw + 90.f, 0).Vector(), ScaleMovementAxis(V.Get<float>()));
 }
 void ANexusVRCharacter::ResetTurn() { bTurnLatched = false; }
 void ANexusVRCharacter::SnapTurn(const FInputActionValue& V)
@@ -724,7 +738,7 @@ int32 ANexusVRCharacter::MenuCount() const
     if (bTestCenterOpen) return 10;
     const auto* GI=GetGameInstance();
     const auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
-    return 9+(S?FMath::Min(5,S->Results().Num()):0);
+    return 10+(S?FMath::Min(5,S->Results().Num()):0);
 }
 void ANexusVRCharacter::ToggleMenu()
 {
@@ -781,7 +795,8 @@ void ANexusVRCharacter::RefreshMenu()
     Text+=S->LocalMetrics()+TEXT("\n");
     if (bMigrationVolunteer) Text+=TEXT("VOLONTAIRE REPRISE : OUI\n");
     Text+=S->GetStatus()+TEXT("\n\n");
-    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU"),TEXT("REJOINDRE MEILLEUR HOTE"),TEXT("VOLONTAIRE POUR REPRISE"),TEXT("PREPARER TRANSFERT"),TEXT("REPRENDRE SAUVEGARDE"),TEXT("TEST CENTER / DIAGNOSTICS")};
+    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU"),TEXT("REJOINDRE MEILLEUR HOTE"),TEXT("VOLONTAIRE POUR REPRISE"),TEXT("PREPARER TRANSFERT"),TEXT("REPRENDRE SAUVEGARDE"),TEXT("TEST CENTER / DIAGNOSTICS"),
+        bSmoothMovement ? TEXT("LOCOMOTION VR : CONTINUE (A pour changer)") : TEXT("LOCOMOTION VR : TELEPORTATION (A pour changer)")};
     const auto& R=S->Results();
     for (int32 I=0;I<FMath::Min(5,R.Num());++I)
     {
@@ -832,6 +847,17 @@ void ANexusVRCharacter::ConfirmMenu()
     auto* GI=GetGameInstance();
     auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
     if (MenuIndex==3) { ToggleMenu(); return; }
+    if (MenuIndex == 9)
+    {
+        bSmoothMovement = !bSmoothMovement;
+        if (GConfig && !GGameUserSettingsIni.IsEmpty())
+        {
+            GConfig->SetBool(LocomotionSection, TEXT("SmoothMovement"), bSmoothMovement, GGameUserSettingsIni);
+            GConfig->Flush(false, GGameUserSettingsIni);
+        }
+        RefreshMenu();
+        return;
+    }
     if (!S || S->IsBusy()) return;
     switch (MenuIndex)
     {
@@ -844,7 +870,7 @@ void ANexusVRCharacter::ConfirmMenu()
         case 7: S->ResumeCheckpoint(); break;
         case 8:
             bTestCenterOpen=true; MenuIndex=0; BuildTestReport(); RefreshMenu(); return;
-        default: S->Join(MenuIndex-9); break;
+        default: S->Join(MenuIndex-10); break;
     }
 }
 

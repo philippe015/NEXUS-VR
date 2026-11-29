@@ -68,7 +68,7 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category="VR|Input") TObjectPtr<UInputAction> LeftGripAction;
     UPROPERTY(EditDefaultsOnly, Category="VR|Input") TObjectPtr<UInputAction> RightGripAction;
     UPROPERTY(EditDefaultsOnly, Category="VR|Input") TObjectPtr<UInputAction> TeleportAction;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="VR|Comfort") bool bSmoothMovement = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="VR|Comfort") bool bSmoothMovement = true;
     UPROPERTY(EditAnywhere, Category="VR|Comfort", meta=(ClampMin="15",ClampMax="90")) float SnapDegrees = 30.f;
     UPROPERTY(EditAnywhere, Category="VR|Comfort", meta=(ClampMin="100",ClampMax="1500")) float TeleportRange = 800.f;
     UPROPERTY(EditAnywhere, Category="VR|Interaction", meta=(ClampMin="5",ClampMax="40")) float GrabRadius = 18.f;

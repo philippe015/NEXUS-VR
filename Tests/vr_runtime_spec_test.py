@@ -33,6 +33,16 @@ def main():
         ("NexusWalkRight", "1.0", "D"),
     ):
         assert f'AxisName="{axis}",Scale={scale},Key={key})' in INPUT
+    assert "bool bSmoothMovement = true;" in HEADER
+    assert "StickDeadZone = .2f" in SOURCE
+    assert "FMath::Sign(Input) * Magnitude" in SOURCE
+    assert SOURCE.count("ScaleMovementAxis(V.Get<float>())") == 2
+    assert "HMD->GetComponentRotation().Yaw + 90.f" in SOURCE
+    assert 'GetBool(LocomotionSection, TEXT("SmoothMovement")' in SOURCE
+    assert 'SetBool(LocomotionSection, TEXT("SmoothMovement")' in SOURCE
+    assert "GConfig->Flush(false, GGameUserSettingsIni)" in SOURCE
+    assert "S->Join(MenuIndex-10)" in SOURCE
+    assert 'launch.EnvironmentVariables["XR_RUNTIME_JSON"] = manifest' in LAUNCHER
     assert "bVRRequested = FParse::Param" in SOURCE
     assert "const bool bNewDesktopControls = !bVRRequested && !bUseXR" in SOURCE
     assert "RefreshXRControlMode();" in SOURCE

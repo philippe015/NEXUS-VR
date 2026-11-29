@@ -112,6 +112,59 @@ internal sealed class NexusLauncher : Form
         return running;
     }
 
+    private static string ManifestNearProcess(string processName, string relativePath)
+    {
+        foreach (var process in Process.GetProcessesByName(processName))
+        {
+            using (process)
+            {
+                try
+                {
+                    var module = process.MainModule;
+                    if (module == null) continue;
+                    string path = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(module.FileName), relativePath));
+                    if (File.Exists(path)) return path;
+                }
+                catch (System.ComponentModel.Win32Exception) { }
+                catch (InvalidOperationException) { }
+            }
+        }
+        return null;
+    }
+
+    private static string FindRuntimeManifest(string mode)
+    {
+        string source;
+        string configured = RuntimeManifest(out source);
+        string expected = mode == "SteamVR" ? "steamxr_win64.json" : "oculus_openxr_64.json";
+        if (File.Exists(configured) && String.Equals(Path.GetFileName(configured), expected, StringComparison.OrdinalIgnoreCase))
+            return Path.GetFullPath(configured);
+
+        if (mode == "SteamVR")
+        {
+            string running = ManifestNearProcess("vrserver", @"..\..\steamxr_win64.json");
+            if (running != null) return running;
+            using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"))
+            {
+                string steam = key == null ? null : key.GetValue("SteamPath") as string;
+                if (!String.IsNullOrEmpty(steam))
+                {
+                    string path = Path.Combine(steam, @"steamapps\common\SteamVR\steamxr_win64.json");
+                    if (File.Exists(path)) return Path.GetFullPath(path);
+                }
+            }
+        }
+        else
+        {
+            string running = ManifestNearProcess("OVRServer_x64", "oculus_openxr_64.json");
+            if (running != null) return running;
+            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                @"Oculus\Support\oculus-runtime\oculus_openxr_64.json");
+            if (File.Exists(path)) return path;
+        }
+        return null;
+    }
+
     private void ShowDiagnostic()
     {
         try
@@ -131,17 +184,12 @@ internal sealed class NexusLauncher : Form
         try
         {
             bool vr = mode != "PC";
-            if (vr)
+            string manifest = vr ? FindRuntimeManifest(mode) : null;
+            if (vr && manifest == null)
             {
-                string details;
-                string runtime = GetRuntime(out details);
-                if (runtime != mode)
-                {
-                    status.Text = "OpenXR ne peut pas démarrer dans le mode choisi. " + details
-                        + "\nSélectionnez " + mode + " comme runtime OpenXR dans son application, puis réessayez."
-                        + "\nSi XR_RUNTIME_JSON est défini, vérifiez sa valeur avant de relancer le lanceur.";
-                    return;
-                }
+                status.Text = "Manifeste OpenXR introuvable pour " + mode
+                    + ". Ouvrez ce logiciel, connectez le casque et r?essayez.";
+                return;
             }
             if (game != null && !game.HasExited)
             {
@@ -163,9 +211,11 @@ internal sealed class NexusLauncher : Form
             logPath = Path.Combine(userDir, "Saved", "Logs", "NexusVR.log");
             Directory.CreateDirectory(Path.GetDirectoryName(logPath));
             attempt = Guid.NewGuid().ToString("N");
-            game = Process.Start(new ProcessStartInfo(executable,
+            var launch = new ProcessStartInfo(executable,
                 "/Game/NexusVR/Maps/" + mapName + (vr ? " -vr" : " -nohmd")
-                + " -userdir=\"" + userDir + "\" -NexusLaunchId=" + attempt + " -abslog=\"" + logPath + "\"") { WorkingDirectory = root, UseShellExecute = false });
+                + " -userdir=\"" + userDir + "\" -NexusLaunchId=" + attempt + " -abslog=\"" + logPath + "\"") { WorkingDirectory = root, UseShellExecute = false };
+            if (vr) launch.EnvironmentVariables["XR_RUNTIME_JSON"] = manifest;
+            game = Process.Start(launch);
             lastMode = mode;
             observedResult = false;
             failureObserved = false;
