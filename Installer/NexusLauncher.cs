@@ -22,6 +22,7 @@ internal sealed class NexusLauncher : Form
     private string attempt;
     private string leftTracking = "en attente";
     private string rightTracking = "en attente";
+    private string actualRuntime;
 
     [STAThread]
     private static void Main(string[] args)
@@ -83,6 +84,11 @@ internal sealed class NexusLauncher : Form
             return overridden;
         }
         source = "registre Windows 64 bits";
+        return WindowsRuntimeManifest();
+    }
+
+    private static string WindowsRuntimeManifest()
+    {
         using (var hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
         using (var key = hive.OpenSubKey(@"SOFTWARE\Khronos\OpenXR\1"))
             return key == null ? null : key.GetValue("ActiveRuntime") as string;
@@ -187,10 +193,10 @@ internal sealed class NexusLauncher : Form
                     var principal = new System.Security.Principal.WindowsPrincipal(identity);
                     if (principal.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
                     {
-                        string details;
-                        if (GetRuntime(out details) != "SteamVR")
+                        string systemManifest = WindowsRuntimeManifest();
+                        if (!String.Equals(Path.GetFileName(systemManifest), "steamxr_win64.json", StringComparison.OrdinalIgnoreCase))
                         {
-                            status.Text = "Ouvrez le lanceur sans droits administrateur pour sélectionner SteamVR. " + details;
+                            status.Text = "Ouvrez le lanceur sans droits administrateur pour sélectionner SteamVR.";
                             return;
                         }
                     }
@@ -224,6 +230,7 @@ internal sealed class NexusLauncher : Form
             lastMode = mode;
             observedResult = false;
             leftTracking = rightTracking = "en attente";
+            actualRuntime = null;
             failureObserved = false;
             timeoutShown = false;
             launchedAt = DateTime.UtcNow;
@@ -249,12 +256,25 @@ internal sealed class NexusLauncher : Form
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
 
+        const string runtimeMarker = "Initialized OpenXR on ";
+        int runtimeStart = tail.LastIndexOf(runtimeMarker, StringComparison.Ordinal);
+        if (runtimeStart >= 0)
+        {
+            runtimeStart += runtimeMarker.Length;
+            int lineEnd = tail.IndexOf('\n', runtimeStart);
+            if (lineEnd >= 0) actualRuntime = tail.Substring(runtimeStart, lineEnd - runtimeStart).Trim();
+        }
         leftTracking = ReadTracking(tail, "LEFT", leftTracking);
         rightTracking = ReadTracking(tail, "RIGHT", rightTracking);
         if (observedResult || tail.Contains("NEXUS_OPENXR_READY " + attempt))
         {
             observedResult = true;
-            status.Text = "Casque détecté, rendu stéréo OpenXR actif (SteamVR)."
+            if (actualRuntime != null && !actualRuntime.StartsWith("SteamVR", StringComparison.OrdinalIgnoreCase))
+            {
+                status.Text = "OpenXR a chargé un runtime différent de SteamVR. Fermez le jeu et ouvrez le lanceur sans élévation.";
+                return;
+            }
+            status.Text = (actualRuntime == null ? "Casque détecté · runtime à confirmer dans le journal." : "Casque détecté · SteamVR/OpenXR actif.")
                 + "\nSuivi des manettes · gauche : " + leftTracking + " · droite : " + rightTracking;
         }
         else if (game.HasExited)

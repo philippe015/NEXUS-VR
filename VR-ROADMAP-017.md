@@ -1,6 +1,6 @@
 # NEXUS VR v0.1.7 — préparation VR
 
-**Branche :** `vr-0.1.7` · **Moteur visé :** Unreal Engine 5.9.0 · **État :** préparation et audit de code ; aucune validation Quest 3, SteamVR ou cadence VR n'est acquise.
+**Branche :** `vr-0.1.7` · **Moteur visé :** Unreal Engine 5.9.0 · **État :** SteamVR sur Quest 3 validé par le testeur sur test.2 et test.3. Test.4 et les cadences 72/90 Hz restent à vérifier.
 
 Cette branche conserve le parcours bureau AZERTY de v0.1.6 et son installateur. Ne pas modifier les cartes `NexusCity` et `VRTest` pour ce travail. Tout essai Unreal qui exige une modification de niveau doit utiliser une carte de test neuve dans une copie du projet.
 
