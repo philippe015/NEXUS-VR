@@ -1,5 +1,12 @@
 # Développement de NEXUS VR
 
+## Cible PCVR permanente
+
+- SteamVR est l’unique runtime VR officiellement ciblé. Conserver OpenXR, Unreal Engine 5.9.0 et le mode écran PC.
+- Conserver les profils Touch et Valve Index via SteamVR. Préparer les parcours Quest, Index, HTC Vive, Pico et Pimax et vérifier les profils réellement exposés. Documenter chaque matériel physiquement essayé séparément.
+- Lire la configuration OpenXR sans modifier le registre. Le lanceur peut sélectionner le manifeste SteamVR pour le seul processus du jeu.
+- Utiliser des ressources 3D originales ou redistribuables avec le jeu. Mesurer les performances avant d’annoncer 72 ou 90 Hz.
+
 ## Autorisation de développement autonome
 
 - L’utilisateur autorise les analyses, modifications de code et documentation, sauvegardes Git, tests non destructifs, compilations surveillées, commits et push ordinaires sur les branches de développement NEXUS VR. Avancer sans confirmation intermédiaire pour ces opérations courantes.

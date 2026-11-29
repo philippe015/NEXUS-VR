@@ -1,5 +1,7 @@
 # Feuille de route NEXUS VR
 
+SteamVR est désormais l’unique runtime VR officiellement ciblé via OpenXR sur Unreal Engine 5.9.0. Le mode écran et les profils Quest Touch restent disponibles. Valve Index, HTC Vive, Pico et Pimax sont des parcours à valider physiquement. [Plan VR](https://github.com/philippe015/NEXUS-VR/blob/vr-0.1.7/VR-ROADMAP-017.md#orientation-steamvr-permanente-et-candidat-test4).
+
 Date de référence : 27 novembre 2026. Les objectifs ci-dessous ne constituent pas des fonctionnalités validées.
 
 | Version | Objectifs | État |
