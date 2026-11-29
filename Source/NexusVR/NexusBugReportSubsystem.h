@@ -69,7 +69,7 @@ private:
     double NextRetryAt = 0.0;
     TArray<double> FrameMilliseconds;
     TArray<FString> RecentEvents;
-    FCriticalSection EventMutex;
+    mutable FCriticalSection EventMutex;
     FOutputDevice* LogSink = nullptr;
     TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> ActiveRequest;
 };

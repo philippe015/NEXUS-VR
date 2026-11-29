@@ -83,10 +83,10 @@ ANexusVRCharacter::ANexusVRCharacter()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> HandMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> MarkerMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> ArcMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-    auto BuildHand = [this, &HandMesh](UMotionControllerComponent* Parent, const TCHAR* Prefix,
+    auto BuildHand = [this](UMotionControllerComponent* Parent, const TCHAR* Prefix,
         TArray<TObjectPtr<UStaticMeshComponent>>& Parts, float Side)
     {
-        auto AddPart = [this, Parent, &HandMesh, &Parts](const FString& Name, const FVector& Location,
+        auto AddPart = [this, Parent, &Parts](const FString& Name, const FVector& Location,
             const FVector& Scale)
         {
             auto* Part = CreateDefaultSubobject<UStaticMeshComponent>(*Name);
@@ -381,7 +381,7 @@ void ANexusVRCharacter::EndTeleportAim()
 {
     bTeleportAiming = false;
     bTeleportDestinationValid = false;
-    for (auto* Segment : TeleportArcMeshes) if (Segment) Segment->SetVisibility(false);
+    for (UStaticMeshComponent* Segment : TeleportArcMeshes) if (Segment) Segment->SetVisibility(false);
     if (TeleportLandingMarker) TeleportLandingMarker->SetVisibility(false);
 }
 void ANexusVRCharacter::UpdateTeleportPreview()
@@ -409,7 +409,7 @@ void ANexusVRCharacter::UpdateTeleportPreview()
         }
         if (VisibleSegments < TeleportArcMeshes.Num())
         {
-            auto* Segment = TeleportArcMeshes[VisibleSegments++];
+            UStaticMeshComponent* Segment = TeleportArcMeshes[VisibleSegments++];
             const FVector Delta = (bHit ? Hit.ImpactPoint : Point) - Previous;
             Segment->SetWorldLocation((Previous + (bHit ? Hit.ImpactPoint : Point)) * .5f);
             Segment->SetWorldRotation(FQuat::FindBetweenNormals(FVector::UpVector, Delta.GetSafeNormal()).Rotator());
@@ -888,8 +888,8 @@ void ANexusVRCharacter::BuildTestReport()
     };
     TArray<FString> RelevantLogLines;
     FString RawLog;
-    const FString LogPath=FPaths::Combine(FPaths::ProjectLogDir(),FString(FApp::GetProjectName())+TEXT(".log"));
-    if (FFileHelper::LoadFileToString(RawLog,*LogPath))
+    const FString ReportLogPath=FPaths::Combine(FPaths::ProjectLogDir(),FString(FApp::GetProjectName())+TEXT(".log"));
+    if (FFileHelper::LoadFileToString(RawLog,*ReportLogPath))
     {
         TArray<FString> Lines;
         RawLog.ParseIntoArrayLines(Lines);

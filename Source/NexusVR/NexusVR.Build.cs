@@ -11,6 +11,6 @@ public class NexusVR : ModuleRules
         });
         string commit = Environment.GetEnvironmentVariable("NEXUS_GIT_COMMIT") ?? "unknown";
         if (!Regex.IsMatch(commit, "^[0-9a-fA-F]{40}$")) commit = "unknown";
-        PublicDefinitions.Add("NEXUS_GIT_COMMIT=\\\"" + commit + "\\\"");
+        PublicDefinitions.Add("NEXUS_GIT_COMMIT=\"" + commit + "\"");
     }
 }

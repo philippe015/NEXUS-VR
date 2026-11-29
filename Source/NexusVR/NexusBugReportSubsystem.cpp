@@ -31,8 +31,8 @@
 #include "Serialization/JsonWriter.h"
 #include "Algo/Reverse.h"
 #include "Algo/Sort.h"
-#include "HAL/OutputDevice.h"
-#include "HAL/OutputDeviceRedirector.h"
+#include "Misc/OutputDevice.h"
+#include "Misc/OutputDeviceRedirector.h"
 #if PLATFORM_WINDOWS
 #include "Windows/WindowsHWrapper.h"
 #include "Windows/WindowsPlatformMisc.h"
@@ -205,14 +205,14 @@ void UNexusBugReportSubsystem::CaptureLog(const TCHAR* Message, ELogVerbosity::T
 
 void UNexusBugReportSubsystem::CaptureOpenXRStartupLog()
 {
-    FString LogPath;
-    if (!FParse::Value(FCommandLine::Get(), TEXT("abslog="), LogPath))
-        LogPath = FPaths::ProjectLogDir() / (FString(FApp::GetProjectName()) + TEXT(".log"));
+    FString StartupLogPath;
+    if (!FParse::Value(FCommandLine::Get(), TEXT("abslog="), StartupLogPath))
+        StartupLogPath = FPaths::ProjectLogDir() / (FString(FApp::GetProjectName()) + TEXT(".log"));
 
     if (GLog) GLog->Flush();
-    const int64 Size = IFileManager::Get().FileSize(*LogPath);
+    const int64 Size = IFileManager::Get().FileSize(*StartupLogPath);
     FString StartupLog;
-    if (Size <= 0 || Size > 4 * 1024 * 1024 || !FFileHelper::LoadFileToString(StartupLog, *LogPath)) return;
+    if (Size <= 0 || Size > 4 * 1024 * 1024 || !FFileHelper::LoadFileToString(StartupLog, *StartupLogPath)) return;
     TArray<FString> Lines;
     StartupLog.ParseIntoArrayLines(Lines);
     for (const FString& Line : Lines)
