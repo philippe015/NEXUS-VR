@@ -1,4 +1,5 @@
 #include "NexusVRCharacter.h"
+#include "NexusBugReportSubsystem.h"
 #include "NexusSessionSubsystem.h"
 #include "NexusNetworkProp.h"
 #include "Components/TextRenderComponent.h"
@@ -637,6 +638,10 @@ void ANexusVRCharacter::Tick(float Delta)
     Super::Tick(Delta);
     if (IsLocallyControlled())
     {
+        if (auto* GI=GetGameInstance())
+            if (auto* Reports=GI->GetSubsystem<UNexusBugReportSubsystem>())
+                Reports->RecordFrame(Delta,UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled(),
+                    LeftHand && LeftHand->IsTracked(),RightHand && RightHand->IsTracked(),bLocalLeftGrip,bLocalRightGrip);
         if (bTeleportAiming) UpdateTeleportPreview();
         if (auto* GI=GetGameInstance())
             if (auto* S=GI->GetSubsystem<UNexusSessionSubsystem>()) { S->SampleLocalFrame(); S->RestoreHostPosition(this); }
@@ -673,7 +678,7 @@ void ANexusVRCharacter::Tick(float Delta)
 
 int32 ANexusVRCharacter::MenuCount() const
 {
-    if (bTestCenterOpen) return 9;
+    if (bTestCenterOpen) return 10;
     const auto* GI=GetGameInstance();
     const auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
     return 9+(S?FMath::Min(5,S->Results().Num()):0);
@@ -699,13 +704,17 @@ void ANexusVRCharacter::RefreshMenu()
     if (bTestCenterOpen)
     {
         MenuIndex=FMath::Clamp(MenuIndex,0,MenuCount()-1);
+        const auto* GI=GetGameInstance();
+        const auto* Reports=GI?GI->GetSubsystem<UNexusBugReportSubsystem>():nullptr;
         const TArray<FString> Items={
             TEXT("RETOUR AU MENU"), TEXT("ACTUALISER LE RAPPORT"),
             TEXT("APERÇU : PAGE PRÉCÉDENTE"), TEXT("APERÇU : PAGE SUIVANTE"),
             bAnonymizeTestReport?TEXT("ANONYMISATION : OUI (changer)"):TEXT("ANONYMISATION : NON (changer)"),
             TEXT("EXPORTER JSON"), TEXT("EXPORTER TXT"),
-            TEXT("OUVRIR LE FORMULAIRE GITHUB"), TEXT("EXPORTER JSON + TXT")};
-        FString Text=TEXT("NEXUS VR | TEST CENTER\nRapport local : aucune transmission automatique.\n\n");
+            TEXT("OUVRIR LE FORMULAIRE GITHUB"), TEXT("EXPORTER JSON + TXT"),
+            Reports && Reports->HasAutomaticUploadConsent()?TEXT("TRANSMISSION AUTOMATIQUE : OUI (désactiver)"):TEXT("TRANSMISSION AUTOMATIQUE : NON (consentir)")};
+        FString Text=TEXT("NEXUS VR | TEST CENTER\nEnvoi seulement après consentement; les signalements reçus créent/commentent une issue GitHub publique.\n");
+        if (Reports) Text+=Reports->GetQueueStatus()+TEXT("\n\n");
         if (TestReportText.IsEmpty()) BuildTestReport();
         const int32 PageLength=1100;
         TestReportScrollOffset=FMath::Clamp(TestReportScrollOffset,0,FMath::Max(0,TestReportText.Len()-1));
@@ -763,6 +772,17 @@ void ANexusVRCharacter::ConfirmMenu()
             case 7: FPlatformProcess::LaunchURL(TEXT("https://github.com/philippe015/NEXUS-VR/issues/new/choose"),nullptr,nullptr);
                 TestReportStatus=TEXT("Formulaire ouvert dans le navigateur. Aucune donnée n’a été envoyée."); RefreshMenu(); return;
             case 8: ExportTestReport(true); ExportTestReport(false); RefreshMenu(); return;
+            case 9:
+                if (auto* GI=GetGameInstance())
+                    if (auto* Reports=GI->GetSubsystem<UNexusBugReportSubsystem>())
+                    {
+                        const bool bEnable=!Reports->HasAutomaticUploadConsent();
+                        Reports->SetAutomaticUploadConsent(bEnable);
+                        TestReportStatus=bEnable
+                            ? TEXT("Consentement enregistré. Les rapports anonymisés peuvent être publiés dans les issues GitHub. Endpoint HTTPS requis.")
+                            : TEXT("Transmission automatique désactivée. La file locale est conservée.");
+                    }
+                RefreshMenu(); return;
             default: return;
         }
     }
@@ -876,6 +896,14 @@ void ANexusVRCharacter::BuildTestReport()
     TArray<TSharedPtr<FJsonValue>> LogValues;
     for (const FString& Line:RelevantLogLines) LogValues.Add(MakeShared<FJsonValueString>(Line));
     Report->SetArrayField(TEXT("recentErrorsAndXRDiagnostics"),LogValues);
+    if (auto* BugReports=GI?GI->GetSubsystem<UNexusBugReportSubsystem>():nullptr)
+    {
+        TSharedPtr<FJsonObject> AutomaticReport;
+        const auto AutoReader=TJsonReaderFactory<>::Create(BugReports->BuildReportJson(TEXT("aperçu TEST CENTER")));
+        if (FJsonSerializer::Deserialize(AutoReader,AutomaticReport) && AutomaticReport.IsValid())
+            Report->SetObjectField(TEXT("automaticDiagnostics"),AutomaticReport.ToSharedRef());
+        Report->SetStringField(TEXT("automaticReportQueue"),BugReports->GetQueueStatus());
+    }
     auto Writer=TJsonWriterFactory<>::Create(&TestReportJson);
     FJsonSerializer::Serialize(Report,Writer);
 
@@ -890,6 +918,8 @@ void ANexusVRCharacter::BuildTestReport()
         bLocalLeftGrip?TEXT("oui"):TEXT("non"),bLocalRightGrip?TEXT("oui"):TEXT("non"),
         FrameMs,FrameMs>0.f?1000.f/FrameMs:0.f,FreeGiB,* (Sessions?Sessions->LocalMetrics():TEXT("métriques indisponibles")),
         bAnonymizeTestReport?TEXT("oui"):TEXT("NON — vérifier les chemins et noms avant partage"),*FString::Join(RelevantLogLines,TEXT("\n")));
+    if (auto* BugReports=GI?GI->GetSubsystem<UNexusBugReportSubsystem>():nullptr)
+        TestReportText+=TEXT("\n\n")+BugReports->BuildReportText(TEXT("aperçu TEST CENTER"));
 }
 
 bool ANexusVRCharacter::ExportTestReport(bool bJson)

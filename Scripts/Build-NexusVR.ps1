@@ -40,8 +40,18 @@ $logDir = Join-Path $root 'Saved\NexusBuild'
 New-Item -Path $logDir -ItemType Directory -Force | Out-Null
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 function Invoke-NexusTool([string]$Tool,[string[]]$ToolArgs,[string]$LogFile) {
-    & $Tool @ToolArgs 2>&1 | Tee-Object -FilePath $LogFile
-    if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE). Log: $LogFile" }
+    $oldCommit = $env:NEXUS_GIT_COMMIT
+    try {
+        Push-Location $root
+        $sourceCommit = (& git rev-parse HEAD).Trim()
+        if ($LASTEXITCODE -ne 0 -or $sourceCommit -notmatch '^[0-9a-f]{40}$') { throw 'Could not determine source commit for diagnostics.' }
+        $env:NEXUS_GIT_COMMIT = $sourceCommit
+        & $Tool @ToolArgs 2>&1 | Tee-Object -FilePath $LogFile
+        if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE). Log: $LogFile" }
+    } finally {
+        $env:NEXUS_GIT_COMMIT = $oldCommit
+        Pop-Location
+    }
 }
 $editorArgs = @('NexusVREditor','Win64','Development',"-Project=$project",'-WaitMutex') + $ubtArgs
 if ($Stage -eq 'Editor') {

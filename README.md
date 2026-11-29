@@ -26,7 +26,9 @@ Sur Windows 11 x64, le moteur installé correspond à la version d’enregistrem
 Le prototype OpenXR comprend une arène de 16 × 16 m, la téléportation, la rotation par crans et la saisie physique avec les contrôleurs. Les scripts Python de préparation créent les cartes manquantes et préservent les cartes existantes.
 
 ### v0.1.7 — préparation VR
-La branche [`vr-0.1.7`](https://github.com/philippe015/NEXUS-VR/tree/vr-0.1.7) prépare Meta Quest 3/OpenXR et SteamVR. Le TEST CENTER est en développement dans le code C++: aperçu et anonymisation par défaut, exports JSON/TXT locaux et ouverture manuelle du formulaire GitHub. Les tests statiques passent; la compilation et les essais du menu dans le jeu restent à faire. Aucun envoi automatique n’est prévu. Les limitations VR et les critères des préversions sont détaillés dans le [programme de test](PROGRAMME-TESTEURS.md) et le [plan VR](VR-ROADMAP-017.md).
+La branche [`vr-0.1.7`](https://github.com/philippe015/NEXUS-VR/tree/vr-0.1.7) prépare Meta Quest 3/OpenXR et SteamVR. Le TEST CENTER est en développement dans le code C++: aperçu et anonymisation par défaut, exports JSON/TXT locaux et ouverture manuelle du formulaire GitHub. Les tests statiques passent; la compilation et les essais du menu dans le jeu restent à faire. La transmission automatique, désactivée par défaut, est en cours de développement et n’a pas été testée. Les limitations VR et les critères des préversions sont détaillés dans le [programme de test](PROGRAMME-TESTEURS.md) et le [plan VR](VR-ROADMAP-017.md).
+
+Un collecteur d’incidents avec consentement révocable et file anonymisée, désactivé par défaut, est en cours d’ajout. Le récepteur Cloudflare de référence n’est ni déployé ni testé de bout en bout; aucun rapport automatique n’est transmis. [Architecture et état du récepteur](https://github.com/philippe015/NEXUS-VR/blob/vr-0.1.7/Services/report-api/README.md).
 
 ### Essayer Nexus City
 

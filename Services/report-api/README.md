@@ -1,0 +1,9 @@
+# Récepteur de signalements NEXUS VR
+
+Service Cloudflare Worker de référence, non déployé. Le client n’embarque aucun secret. Le jeton GitHub est configuré côté Worker avec `wrangler secret put GITHUB_TOKEN`, limité aux Issues du dépôt. Définir également `GITHUB_REPOSITORY=philippe015/NEXUS-VR` et `RATE_LIMIT_SALT` comme secrets/variables du Worker. Déployer seulement après revue des permissions, des règles de confidentialité et de la politique de conservation.
+
+`GET /health` indique uniquement si la route répond; cela ne valide pas GitHub. `POST /v1/reports` n’accepte que les rapports anonymisés de schéma 1.0, limite le corps à 32 Kio et à cinq rapports par heure et par IP hachée. Le Durable Object regroupe les signalements identiques et sérialise les écritures GitHub. Les issues et commentaires sont publics. Les rapports ne doivent pas contenir de données personnelles ou de journaux bruts.
+
+Pour un déploiement : créer le namespace Durable Object selon la documentation Cloudflare, renseigner les secrets dans l’environnement de production, lancer `npx wrangler deploy`, puis vérifier le service depuis un environnement de test avec un dépôt GitHub de bac à sable et un rapport synthétique. Configurer l’endpoint HTTPS dans `Config/DefaultGame.ini` uniquement après ces essais. Le présent dépôt ne contient ni URL de production, ni jeton.
+
+État : **code de référence seulement; non déployé et transmission bout en bout non testée**. `node --test test/worker.test.mjs` exerce localement la création et le regroupement via API GitHub simulée, la validation du consentement, l’anonymisation, le plafond de taille et la limite de débit. Cela ne valide ni le runtime Cloudflare, ni le vrai GitHub, ni le client Unreal. Le contrôle de fréquence d’IP réduit le spam mais ne remplace pas les protections de compte GitHub et Cloudflare; surveiller les quotas et suspendre le Worker en cas d’abus.

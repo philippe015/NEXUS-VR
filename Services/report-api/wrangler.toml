@@ -1,0 +1,16 @@
+name = "nexus-vr-report-api"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[durable_objects.bindings]]
+name = "REPORTS"
+class_name = "ReportCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ReportCoordinator"]
+
+# Set these as Cloudflare Worker secrets/vars, never in the game or repository:
+# GITHUB_TOKEN: fine-grained token limited to Issues: read/write for this repository.
+# GITHUB_REPOSITORY: philippe015/NEXUS-VR
+# RATE_LIMIT_SALT: random secret used to hash source IPs; raw IPs are not stored.

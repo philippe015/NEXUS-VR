@@ -63,11 +63,11 @@ try {
     "$hash  NEXUS-VR-Setup.exe" | Set-Content -LiteralPath (Join-Path $Output 'SHA256SUMS.txt') -Encoding ascii
     $branch = $sourceBranch
     $engineInfo = Get-Content -LiteralPath (Join-Path $EngineRoot 'Engine\Build\Build.version') -Raw | ConvertFrom-Json
-    [ordered]@{commit=$commit;branch=$branch;tag=$tag;sha256=$hash;version=$Version;configuration='Development';platform='Win64';engine="5.9.0-$($engineInfo.Changelist)";signed=$false;experimental=$true} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Output 'build-info.json') -Encoding ascii
+    [ordered]@{commit=$commit;branch=$branch;tag=$tag;sha256=$hash;version=$Version;configuration='Development';platform='Win64';engine="5.9.0-$($engineInfo.Changelist)";signed=$false;experimental=$true;automaticReporting='local queue; HTTPS endpoint unset; no uploads'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Output 'build-info.json') -Encoding ascii
     $notes = if ($Version -eq '0.1.6') {
         @("# NEXUS VR $tag",'', 'Préversion expérimentale Windows 11 x64. Installation hors ligne et recette propre requises avant publication.', '', 'Quest 3/OpenXR, SteamVR et performances VR ne sont pas validés.') -join "`n"
     } else {
-        @("# NEXUS VR $tag",'', 'Préversion expérimentale issue de la branche vr-0.1.7.', '', 'N’inclut aucune déclaration de validation Quest 3, SteamVR, OpenXR matériel, confort ni cadence 72/90 Hz tant que ces essais ne sont pas réalisés.') -join "`n"
+        @("# NEXUS VR $tag",'', 'Préversion expérimentale issue de la branche vr-0.1.7.', '', 'Les rapports automatiques restent désactivés faute de consentement et d’endpoint HTTPS configuré; le récepteur n’est pas déployé.', '', 'N’inclut aucune déclaration de validation Quest 3, SteamVR, OpenXR matériel, confort ni cadence 72/90 Hz tant que ces essais ne sont pas réalisés.') -join "`n"
     }
     Set-Content -LiteralPath (Join-Path $Output 'RELEASE-NOTES.md') -Value $notes -Encoding utf8
     Write-Host "Installer: $setup"

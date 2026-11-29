@@ -38,6 +38,7 @@ if ($Version -eq '0.1.6') {
     $info | Add-Member -NotePropertyName cppBuild -NotePropertyValue 'validated' -Force
     $info | Add-Member -NotePropertyName packagedSmokeTest -NotePropertyValue 'validated' -Force
     $info | Add-Member -NotePropertyName headsetTests -NotePropertyValue 'not performed by this release gate' -Force
+    $info | Add-Member -NotePropertyName automaticReporting -NotePropertyValue 'not deployed; endpoint unset; no end-to-end test' -Force
 }
 $info | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $meta -Encoding ascii
 $repo='philippe015/NEXUS-VR'
@@ -61,7 +62,7 @@ SHA-256: ``$hash``.
 if ($Version -eq '0.1.6') {
     $notes += "`nEssais Windows hors ligne et desktop déclarés réalisés par le mainteneur. Quest 3/OpenXR, SteamVR, LAN et objectifs de performances restent non validés."
 } else {
-    $notes += "`nCompilation C++ et smoke test empaqueté déclarés réalisés. Les essais physiques Meta Quest 3/OpenXR et SteamVR, confort, LAN et cibles 72/90 Hz restent non validés."
+    $notes += "`nCompilation C++ et smoke test empaqueté déclarés réalisés. Récepteur de rapports non déployé; aucun envoi de rapport n’est opérationnel. Les essais physiques Meta Quest 3/OpenXR et SteamVR, confort, LAN et cibles 72/90 Hz restent non validés."
 }
 & gh release create $tag $setup $sums $meta $releaseNotes --repo $repo --target $info.commit --title "NEXUS VR $tag" --prerelease --notes $notes
 if ($LASTEXITCODE -ne 0) { throw 'Échec de publication. Vérifier GitHub avant toute nouvelle tentative; ne pas écraser les pièces jointes.' }

@@ -68,6 +68,12 @@ MCP Unreal Engine 5.9.0 CL 60738873 répond sur `127.0.0.1:8000`; le projet acti
 
 ## TEST CENTER et retours publics — 29 novembre 2026
 
-Le menu TEST CENTER est ajouté au personnage en source : aperçu d’un rapport, anonymisation activée par défaut, runtime XR/suivi contrôleurs/prise, mesures de frame et RAM accessibles, et dernières lignes pertinentes D3D12/OpenXR. Des exports JSON et TXT sont enregistrés dans `Saved/TestReports`. Le bouton ouvre le formulaire public <https://github.com/philippe015/NEXUS-VR/issues/new/choose>; le jeu n’envoie aucun rapport et ne contient aucun jeton. Le clavier bureau utilise M, flèches haut/bas et Entrée. La fonctionnalité n’a pas été compilée ni testée dans Unreal.
+Le menu TEST CENTER est ajouté au personnage en source : aperçu d’un rapport, anonymisation activée par défaut, runtime XR/suivi contrôleurs/prise, mesures accessibles et dernières lignes D3D12/OpenXR. Les exports manuels restent sous `Saved/TestReports`. L’option d’envoi automatique a été ajoutée, désactivée par défaut et révocable; son récepteur n’est pas encore déployé. Le formulaire public <https://github.com/philippe015/NEXUS-VR/issues/new/choose> reste manuel. Aucun jeton ne se trouve dans le jeu. Le clavier bureau utilise M, flèches haut/bas et Entrée. Le C++ n’a pas été compilé ni testé dans Unreal.
 
 Le processus d’anomalies et les critères de release sont dans [PROGRAMME-TESTEURS.md](PROGRAMME-TESTEURS.md).
+
+## Collecteur automatique — préparation, non validée
+
+Un sous-système de rapports a été ajouté en source : collecte des erreurs Unreal et avertissements XR/RHI/contrôleurs, métriques FPS/RAM/VRAM disponibles, version/commit, sauvegarde JSON/TXT anonymisée, marqueur de session interrompue et file locale. L’envoi HTTPS est désactivé par défaut, révocable depuis TEST CENTER et ne s’exécute que si un endpoint est configuré. L’interface indique la file et le statut; les issues réceptrices sont publiques.
+
+Le squelette Cloudflare Worker / Durable Object de `Services/report-api/` contient le secret GitHub uniquement côté serveur, une limite de fréquence et un regroupement par empreinte. Il n’est pas déployé, l’endpoint du jeu est vide et aucune transmission réelle n’a été testée. Le C++ n’est pas compilé. Le système ne doit pas être présenté comme opérationnel avant les tests client → HTTPS → service → issue de test et regroupement d’un doublon.
