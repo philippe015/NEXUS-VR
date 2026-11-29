@@ -22,8 +22,11 @@ def main():
     assert "$CppBuildPassed" in PUBLISH and "$PackagedSmokeTestPassed" in PUBLISH
     assert "git/matching-refs/tags/$tag" in PUBLISH
     assert "--prerelease" in PUBLISH
-    for mode in ("Jouer sur écran PC", "Jouer en VR avec SteamVR", "Jouer en VR avec Meta Quest Link"):
+    for mode in ("Jouer sur écran PC", "Jouer en VR avec SteamVR"):
         assert mode in LAUNCHER
+    assert "Jouer en VR avec Meta Quest Link" not in LAUNCHER
+    assert 'const string expected = "steamxr_win64.json"' in LAUNCHER
+    assert "ReadTracking" in LAUNCHER
     assert 'vr ? " -vr" : " -nohmd"' in LAUNCHER
     assert "RegistryView.Registry64" in LAUNCHER and "XR_RUNTIME_JSON" in LAUNCHER
     for registry_write in (".SetValue(", ".CreateSubKey(", ".DeleteValue("):

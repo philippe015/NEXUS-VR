@@ -20,6 +20,8 @@ internal sealed class NexusLauncher : Form
     private bool timeoutShown;
     private DateTime launchedAt;
     private string attempt;
+    private string leftTracking = "en attente";
+    private string rightTracking = "en attente";
 
     [STAThread]
     private static void Main(string[] args)
@@ -55,7 +57,6 @@ internal sealed class NexusLauncher : Form
         layout.Controls.Add(map);
         AddButton(layout, "Jouer sur écran PC", delegate { Launch("PC"); });
         AddButton(layout, "Jouer en VR avec SteamVR", delegate { Launch("SteamVR"); });
-        AddButton(layout, "Jouer en VR avec Meta Quest Link", delegate { Launch("Meta Quest Link"); });
         AddButton(layout, "Actualiser le diagnostic OpenXR", ShowDiagnostic);
         AddButton(layout, "Ouvrir le dossier du dernier journal", OpenLogs);
         layout.Controls.Add(status);
@@ -132,35 +133,23 @@ internal sealed class NexusLauncher : Form
         return null;
     }
 
-    private static string FindRuntimeManifest(string mode)
+    private static string FindRuntimeManifest()
     {
         string source;
         string configured = RuntimeManifest(out source);
-        string expected = mode == "SteamVR" ? "steamxr_win64.json" : "oculus_openxr_64.json";
+        const string expected = "steamxr_win64.json";
         if (File.Exists(configured) && String.Equals(Path.GetFileName(configured), expected, StringComparison.OrdinalIgnoreCase))
             return Path.GetFullPath(configured);
-
-        if (mode == "SteamVR")
+        string running = ManifestNearProcess("vrserver", @"..\..\steamxr_win64.json");
+        if (running != null) return running;
+        using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"))
         {
-            string running = ManifestNearProcess("vrserver", @"..\..\steamxr_win64.json");
-            if (running != null) return running;
-            using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"))
+            string steam = key == null ? null : key.GetValue("SteamPath") as string;
+            if (!String.IsNullOrEmpty(steam))
             {
-                string steam = key == null ? null : key.GetValue("SteamPath") as string;
-                if (!String.IsNullOrEmpty(steam))
-                {
-                    string path = Path.Combine(steam, @"steamapps\common\SteamVR\steamxr_win64.json");
-                    if (File.Exists(path)) return Path.GetFullPath(path);
-                }
+                string path = Path.Combine(steam, @"steamapps\common\SteamVR\steamxr_win64.json");
+                if (File.Exists(path)) return Path.GetFullPath(path);
             }
-        }
-        else
-        {
-            string running = ManifestNearProcess("OVRServer_x64", "oculus_openxr_64.json");
-            if (running != null) return running;
-            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                @"Oculus\Support\oculus-runtime\oculus_openxr_64.json");
-            if (File.Exists(path)) return path;
         }
         return null;
     }
@@ -173,8 +162,8 @@ internal sealed class NexusLauncher : Form
             GetRuntime(out details);
             status.Text = details
                 + "\nSteamVR : " + (IsRunning("vrserver") ? "processus détecté" : "processus absent")
-                + " | Meta : " + (IsRunning("OVRServer_x64") ? "processus détecté" : "processus absent")
-                + "\nLa présence du casque est vérifiée au lancement VR.";
+                + (FindRuntimeManifest() == null ? " · manifeste absent" : " · manifeste trouvé")
+                + "\nLe casque et le suivi des manettes sont vérifiés dans le jeu.";
         }
         catch (Exception ex) { status.Text = "Diagnostic OpenXR indisponible : " + ex.Message; }
     }
@@ -184,12 +173,28 @@ internal sealed class NexusLauncher : Form
         try
         {
             bool vr = mode != "PC";
-            string manifest = vr ? FindRuntimeManifest(mode) : null;
+            string manifest = vr ? FindRuntimeManifest() : null;
             if (vr && manifest == null)
             {
                 status.Text = "Manifeste OpenXR introuvable pour " + mode
                     + ". Ouvrez ce logiciel, connectez le casque et r?essayez.";
                 return;
+            }
+            if (vr)
+            {
+                using (var identity = System.Security.Principal.WindowsIdentity.GetCurrent())
+                {
+                    var principal = new System.Security.Principal.WindowsPrincipal(identity);
+                    if (principal.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
+                    {
+                        string details;
+                        if (GetRuntime(out details) != "SteamVR")
+                        {
+                            status.Text = "Ouvrez le lanceur sans droits administrateur pour sélectionner SteamVR. " + details;
+                            return;
+                        }
+                    }
+                }
             }
             if (game != null && !game.HasExited)
             {
@@ -207,7 +212,7 @@ internal sealed class NexusLauncher : Form
             if (!File.Exists(executable))
                 executable = Path.Combine(binaryDir, "NexusVR-Win64-Development.exe");
             string mapName = map.SelectedIndex == 1 ? "VRTest" : "NexusCity";
-            string userDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusVR-017-Test3");
+            string userDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusVR-017-Test4");
             logPath = Path.Combine(userDir, "Saved", "Logs", "NexusVR.log");
             Directory.CreateDirectory(Path.GetDirectoryName(logPath));
             attempt = Guid.NewGuid().ToString("N");
@@ -218,6 +223,7 @@ internal sealed class NexusLauncher : Form
             game = Process.Start(launch);
             lastMode = mode;
             observedResult = false;
+            leftTracking = rightTracking = "en attente";
             failureObserved = false;
             timeoutShown = false;
             launchedAt = DateTime.UtcNow;
@@ -229,7 +235,7 @@ internal sealed class NexusLauncher : Form
 
     private void CheckGame()
     {
-        if (game == null || lastMode == "PC" || observedResult) return;
+        if (game == null || lastMode == "PC" || (observedResult && game.HasExited)) return;
         string tail = "";
         try
         {
@@ -243,10 +249,13 @@ internal sealed class NexusLauncher : Form
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
 
-        if (tail.Contains("NEXUS_OPENXR_READY " + attempt))
+        leftTracking = ReadTracking(tail, "LEFT", leftTracking);
+        rightTracking = ReadTracking(tail, "RIGHT", rightTracking);
+        if (observedResult || tail.Contains("NEXUS_OPENXR_READY " + attempt))
         {
             observedResult = true;
-            status.Text = "Casque detecte, rendu stereo OpenXR active (" + lastMode + ").";
+            status.Text = "Casque détecté, rendu stéréo OpenXR actif (SteamVR)."
+                + "\nSuivi des manettes · gauche : " + leftTracking + " · droite : " + rightTracking;
         }
         else if (game.HasExited)
         {
@@ -263,6 +272,14 @@ internal sealed class NexusLauncher : Form
             timeoutShown = true;
             status.Text = "Aucune confirmation de stereo apres 120 secondes (" + lastMode + "). Le suivi continue; un demarrage tardif sera detecte.";
         }
+    }
+
+    private static string ReadTracking(string tail, string hand, string previous)
+    {
+        int seen = tail.LastIndexOf("NEXUS_CONTROLLER_" + hand + "_TRACKED", StringComparison.Ordinal);
+        int lost = tail.LastIndexOf("NEXUS_CONTROLLER_" + hand + "_LOST", StringComparison.Ordinal);
+        if (seen > lost) return "détectée";
+        return lost >= 0 ? "perdue" : previous;
     }
 
     private void OpenLogs()

@@ -13,8 +13,14 @@ HUD = (ROOT / "Source/NexusVR/NexusVRGameMode.cpp").read_text(encoding="utf-8")
 
 
 def main():
-    assert "LeftHandMeshes" in HEADER and "RightHandMeshes" in HEADER
-    assert 'TEXT("%sFinger%d")' in SOURCE and "TEXT(\"Thumb\")" in SOURCE
+    assert "LeftGlove" in HEADER and "RightGlove" in HEADER
+    assert "Finger < 5" in SOURCE and "bThumb ? 2 : 3" in SOURCE
+    assert "BatchUpdateInstancesTransforms" in SOURCE
+    assert "GetClosestPointOnCollision" in SOURCE and "GripRotationOffset" in SOURCE
+    assert "SecondaryObjectRotation[1 - Index]" in SOURCE
+    assert "Grip invalidated" in SOURCE and "SweepSingleByObjectType" in SOURCE
+    assert "SetHapticsByValue" in SOURCE and "OnGripActivated.Broadcast" in SOURCE
+    assert "NEXUS_CONTROLLER_%s_TRACKED" in SOURCE
     assert "BeginTeleportAim" in HEADER and "UpdateTeleportPreview" in HEADER
     assert "TeleportArcMeshes" in SOURCE and "TeleportLandingMarker" in SOURCE
     assert "SetVisibility(bTeleportDestinationValid)" in SOURCE
@@ -44,7 +50,8 @@ def main():
     assert "RefreshLocalGrip(true, EnhancedInput);" in SOURCE
     assert "RefreshLocalGrip(false, EnhancedInput);" in SOURCE
     assert "RecoverLocalGrip(bLeft);" in SOURCE
-    assert "GripPressure(Input->GetActionValue(Action)) < GripReleaseThreshold" in SOURCE
+    assert "const float Curl = GripPressure(Input->GetActionValue(Action));" in SOURCE
+    assert "if (Curl < GripReleaseThreshold)" in SOURCE
     assert "bGripRequiresNeutral[Index]" in SOURCE
     assert "!Component->IsSimulatingPhysics()" in SOURCE
     assert "!IsLocallyControlled() && Now-Last < .15" in SOURCE

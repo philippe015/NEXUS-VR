@@ -13,6 +13,7 @@ class UPhysicsHandleComponent;
 class UInputMappingContext;
 class UInputAction;
 class UStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 class UTextRenderComponent;
 
 USTRUCT()
@@ -56,8 +57,10 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="VR") TObjectPtr<UMotionControllerComponent> RightAim;
     UPROPERTY(VisibleAnywhere, Category="VR") TObjectPtr<UPhysicsHandleComponent> LeftHandle;
     UPROPERTY(VisibleAnywhere, Category="VR") TObjectPtr<UPhysicsHandleComponent> RightHandle;
-    UPROPERTY(VisibleAnywhere, Category="VR|Hands") TArray<TObjectPtr<UStaticMeshComponent>> LeftHandMeshes;
-    UPROPERTY(VisibleAnywhere, Category="VR|Hands") TArray<TObjectPtr<UStaticMeshComponent>> RightHandMeshes;
+    UPROPERTY(VisibleAnywhere, Category="VR|Hands") TObjectPtr<UInstancedStaticMeshComponent> LeftGlove;
+    UPROPERTY(VisibleAnywhere, Category="VR|Hands") TObjectPtr<UInstancedStaticMeshComponent> RightGlove;
+    float LastHandCurl[2] = {-1.f, -1.f};
+    float LastIndexCurl[2] = {-1.f, -1.f};
     UPROPERTY(VisibleAnywhere, Category="VR|Teleport") TArray<TObjectPtr<UStaticMeshComponent>> TeleportArcMeshes;
     UPROPERTY(VisibleAnywhere, Category="VR|Teleport") TObjectPtr<UStaticMeshComponent> TeleportLandingMarker;
 
@@ -84,6 +87,16 @@ private:
     bool bLocalRightGrip = false;
     bool bControllerWasTracked[2] = {};
     bool bGripRequiresNeutral[2] = {};
+    bool bSecondaryGrip[2] = {};
+    bool bExpectedPhysicalGrip[2] = {};
+    FVector SecondaryGripDirection[2] = {};
+    FVector GripLocalAnchor[2] = {};
+    FVector GripHandOffset[2] = {};
+    FQuat SecondaryObjectRotation[2] = {};
+    FVector GripTarget[2] = {};
+    FQuat GripRotationOffset[2] = {};
+    FRotator GripTargetRotation[2] = {};
+    FTimerHandle GripHapticsTimer[2];
     bool bTeleportAiming = false;
     bool bTeleportDestinationValid = false;
     bool bTurnLatched = false;
@@ -134,6 +147,8 @@ private:
     void RefreshLocalGrip(bool bLeft, const class UEnhancedPlayerInput* Input);
     void RecoverLocalGrip(bool bLeft);
     void SetHandGripVisual(bool bLeft, bool bGripping);
+    void AnimateGlove(bool bLeft, float Curl, float IndexCurl);
+    void PulseGrip(bool bLeft);
     UFUNCTION(Server, Unreliable) void ServerPose(const FNexusTrackedPose& Pose);
     UFUNCTION(Server, Reliable) void ServerSnap(bool bRight);
     UFUNCTION(Server, Reliable) void ServerTeleport();
@@ -152,7 +167,9 @@ private:
     void UpdateTeleportPreview();
     void EndTeleportAim();
     void TryGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle, UPhysicsHandleComponent* Other);
-    void UpdateGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle);
+    void UpdateGrab(bool bLeft, float Delta);
+    void ReleaseVRGrip(bool bLeft);
+    bool TryActivateNearHand(UMotionControllerComponent* Hand);
     void WalkForward(float Value);
     void WalkRight(float Value);
     void LookYaw(float Value);

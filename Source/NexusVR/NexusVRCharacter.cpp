@@ -10,6 +10,10 @@
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "TimerManager.h"
+#include "NexusGripInteractionComponent.h"
 #include "Engine/Engine.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformFileManager.h"
@@ -100,36 +104,20 @@ ANexusVRCharacter::ANexusVRCharacter()
     RightAim = CreateDefaultSubobject<UMotionControllerComponent>(TEXT("RightAim"));
     RightAim->SetupAttachment(VROrigin);
     RightAim->SetTrackingMotionSource(FName(TEXT("RightAim")));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> HandMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> MarkerMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> ArcMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-    auto BuildHand = [this](UMotionControllerComponent* Parent, const TCHAR* Prefix,
-        TArray<TObjectPtr<UStaticMeshComponent>>& Parts, float Side)
+    auto BuildGlove = [this](const TCHAR* Name, UMotionControllerComponent* Parent)
     {
-        auto AddPart = [this, Parent, &Parts](const FString& Name, const FVector& Location,
-            const FVector& Scale)
-        {
-            auto* Part = CreateDefaultSubobject<UStaticMeshComponent>(*Name);
-            Part->SetupAttachment(Parent);
-            Part->SetStaticMesh(HandMesh.Object);
-            Part->SetRelativeLocation(Location);
-            Part->SetRelativeScale3D(Scale);
-            Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Part->SetCastShadow(false);
-            Parts.Add(Part);
-        };
-        AddPart(FString(Prefix) + TEXT("Palm"), FVector(4.f, 0.f, 0.f), FVector(.10f, .075f, .022f));
-        for (int32 Finger = 0; Finger < 4; ++Finger)
-        {
-            const float Y = (1.5f - Finger) * .027f;
-            AddPart(FString::Printf(TEXT("%sFinger%d"), Prefix, Finger), FVector(12.f, Y, 0.f),
-                FVector(.045f, .011f, .012f));
-        }
-        AddPart(FString(Prefix) + TEXT("Thumb"), FVector(3.f, Side * .066f, 0.f),
-            FVector(.025f, .014f, .014f));
+        auto* Glove = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
+        Glove->SetupAttachment(Parent);
+        Glove->SetStaticMesh(MarkerMesh.Object);
+        Glove->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Glove->SetCanEverAffectNavigation(false);
+        Glove->SetCastShadow(false);
+        return Glove;
     };
-    BuildHand(LeftHand, TEXT("LeftHand"), LeftHandMeshes, -1.f);
-    BuildHand(RightHand, TEXT("RightHand"), RightHandMeshes, 1.f);
+    LeftGlove = BuildGlove(TEXT("LeftGlove"), LeftHand);
+    RightGlove = BuildGlove(TEXT("RightGlove"), RightHand);
     for (int32 Segment = 0; Segment < 16; ++Segment)
     {
         auto* Arc = CreateDefaultSubobject<UStaticMeshComponent>(
@@ -491,13 +479,33 @@ void ANexusVRCharacter::ApplyTeleport()
 void ANexusVRCharacter::TryGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle, UPhysicsHandleComponent* Other)
 {
     if (!HasAuthority() || !HandTracked(Hand) || Handle->GetGrabbedComponent()) return;
+    const bool bLeft = Hand == LeftHand.Get();
+    const int32 Index = bLeft ? 0 : 1;
     const FVector Pos=Hand->GetComponentLocation();
+    UMotionControllerComponent* OtherHand = bLeft ? RightHand.Get() : LeftHand.Get();
+    UPrimitiveComponent* Shared = Other->GetGrabbedComponent();
+    FVector BracePoint;
+    if (IsValid(Shared) && Shared->ComponentHasTag(TEXT("NexusGrabbable")) && HandTracked(OtherHand)
+        && Shared->GetClosestPointOnCollision(Pos, BracePoint) >= 0.f
+        && FVector::DistSquared(Pos, BracePoint) <= FMath::Square(GrabRadius))
+    {
+        const FVector Between = Pos - OtherHand->GetComponentLocation();
+        if (Between.SizeSquared() >= FMath::Square(12.f))
+        {
+            bSecondaryGrip[Index] = true;
+            SecondaryGripDirection[Index] = Between.GetSafeNormal();
+            SecondaryObjectRotation[Index] = Shared->GetComponentQuat();
+            PulseGrip(bLeft);
+            return;
+        }
+    }
     TArray<FOverlapResult> Hits;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(NexusGrab),false,this);
     FCollisionObjectQueryParams Objects(ECC_PhysicsBody);
     GetWorld()->OverlapMultiByObjectType(Hits,Pos,FQuat::Identity,Objects,FCollisionShape::MakeSphere(GrabRadius),Params);
     UPrimitiveComponent* Best=nullptr;
     float BestDist=MAX_flt;
+    FVector BestAnchor = Pos;
     for (const auto& Hit : Hits)
     {
         auto* P=Hit.GetComponent();
@@ -506,10 +514,37 @@ void ANexusVRCharacter::TryGrab(UMotionControllerComponent* Hand, UPhysicsHandle
         FCollisionQueryParams ReachQuery(SCENE_QUERY_STAT(NexusReach),false,this);
         ReachQuery.AddIgnoredActor(P->GetOwner());
         if (GetWorld()->LineTraceSingleByChannel(Obstruction,HMD->GetComponentLocation(),Pos,ECC_Visibility,ReachQuery)) continue;
-        const float Dist=FVector::DistSquared(P->GetComponentLocation(),Pos);
-        if (Dist<BestDist) { Best=P; BestDist=Dist; }
+        FVector Point;
+        if (P->GetClosestPointOnCollision(Pos, Point) < 0.f)
+            Point = P->Bounds.GetBox().GetClosestPointTo(Pos);
+        const float Dist=FVector::DistSquared(Point,Pos);
+        if (Dist<BestDist) { Best=P; BestDist=Dist; BestAnchor=Point; }
     }
-    if (Best) Handle->GrabComponentAtLocationWithRotation(Best,NAME_None,Pos,Hand->GetComponentRotation());
+    if (!Best)
+    {
+        if (TryActivateNearHand(Hand)) PulseGrip(bLeft);
+        return;
+    }
+    if (!Best->IsVisible() || Best->GetOwner()->IsHidden())
+    {
+        UE_LOG(LogNexusMotionController, Warning, TEXT("Grip rejected for hidden mesh (%s)."), *Best->GetFName().ToString());
+        return;
+    }
+    const FQuat HandRotation = Hand->GetComponentQuat();
+    GripLocalAnchor[Index] = Best->GetComponentTransform().InverseTransformPosition(BestAnchor);
+    GripHandOffset[Index] = Hand->GetComponentTransform().InverseTransformPosition(BestAnchor);
+    GripRotationOffset[Index] = HandRotation.Inverse() * Best->GetComponentQuat();
+    GripTarget[Index] = BestAnchor;
+    GripTargetRotation[Index] = Best->GetComponentRotation();
+    Handle->GrabComponentAtLocationWithRotation(Best, NAME_None, BestAnchor, GripTargetRotation[Index]);
+    bExpectedPhysicalGrip[Index] = Handle->GetGrabbedComponent() == Best;
+    if (bExpectedPhysicalGrip[Index])
+    {
+        UE_LOG(LogNexusMotionController, Log, TEXT("Grip acquired (%s, %s)."), bLeft ? TEXT("left") : TEXT("right"), *Best->GetFName().ToString());
+        PulseGrip(bLeft);
+    }
+    else
+        UE_LOG(LogNexusMotionController, Warning, TEXT("PhysicsHandle rejected grip (%s)."), *Best->GetFName().ToString());
 }
 bool ANexusVRCharacter::CanGrab(const UPrimitiveComponent* Component) const
 {
@@ -586,22 +621,80 @@ void ANexusVRCharacter::UpdateDesktopGrab()
         Distance = FMath::Max(0.f, Hit.Distance);
     RightHandle->SetTargetLocationAndRotation(Origin + Direction * Distance, Rotation);
 }
-void ANexusVRCharacter::UpdateGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle)
+bool ANexusVRCharacter::TryActivateNearHand(UMotionControllerComponent* Hand)
 {
-    UPrimitiveComponent* Component = Handle->GetGrabbedComponent();
-    if (!Component) return;
-    if (!HandTracked(Hand) || !IsValid(Component) || !Component->IsSimulatingPhysics())
+    const FVector Start = Hand->GetComponentLocation();
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(NexusGripInteraction), false, this);
+    FHitResult Hit;
+    if (!GetWorld()->SweepSingleByChannel(Hit, Start, Start + Hand->GetForwardVector() * 18.f,
+        FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(3.f), Query))
+        return false;
+    AActor* Actor = Hit.GetActor();
+    auto* Interaction = Actor ? Actor->FindComponentByClass<UNexusGripInteractionComponent>() : nullptr;
+    if (!Interaction) return false;
+    Interaction->OnGripActivated.Broadcast(this, Hit.GetComponent());
+    return true;
+}
+
+void ANexusVRCharacter::ReleaseVRGrip(bool bLeft)
+{
+    const int32 Index = bLeft ? 0 : 1;
+    if (bSecondaryGrip[Index])
     {
-        Handle->ReleaseComponent();
-        if (IsLocallyControlled())
-        {
-            const bool bLeft = Hand == LeftHand.Get();
-            UE_LOG(LogNexusMotionController, Warning, TEXT("Grip recovered: invalid tracking or physics (%s)."), bLeft ? TEXT("left") : TEXT("right"));
-            RecoverLocalGrip(bLeft);
-        }
+        bSecondaryGrip[Index] = false;
         return;
     }
-    Handle->SetTargetLocationAndRotation(Hand->GetComponentLocation(),Hand->GetComponentRotation());
+    auto* Handle = bLeft ? LeftHandle.Get() : RightHandle.Get();
+    if (Handle->GetGrabbedComponent())
+        Handle->ReleaseComponent();
+    bExpectedPhysicalGrip[Index] = false;
+    bSecondaryGrip[1 - Index] = false;
+}
+
+void ANexusVRCharacter::UpdateGrab(bool bLeft, float Delta)
+{
+    const int32 Index = bLeft ? 0 : 1;
+    auto* Hand = bLeft ? LeftHand.Get() : RightHand.Get();
+    auto* Handle = bLeft ? LeftHandle.Get() : RightHandle.Get();
+    UPrimitiveComponent* Component = Handle->GetGrabbedComponent();
+    if (!Component && !bExpectedPhysicalGrip[Index]) return;
+    if (!IsValid(Component) || !Component->IsSimulatingPhysics() || !HandTracked(Hand)
+        || !Component->IsVisible() || Component->GetOwner()->IsHidden())
+    {
+        UE_LOG(LogNexusMotionController, Warning,
+            TEXT("Grip invalidated (%s): component=%d tracked=%d visible=%d simulation=%d."),
+            bLeft ? TEXT("left") : TEXT("right"), IsValid(Component), HandTracked(Hand),
+            IsValid(Component) && Component->IsVisible() && !Component->GetOwner()->IsHidden(),
+            IsValid(Component) && Component->IsSimulatingPhysics());
+        ReleaseVRGrip(bLeft);
+        if (IsLocallyControlled()) RecoverLocalGrip(bLeft);
+        return;
+    }
+
+    const FVector HandPosition = Hand->GetComponentLocation();
+    FQuat DesiredRotation = Hand->GetComponentQuat() * GripRotationOffset[Index];
+    auto* OtherHand = bLeft ? RightHand.Get() : LeftHand.Get();
+    if (bSecondaryGrip[1 - Index])
+    {
+        const FVector Span = OtherHand->GetComponentLocation() - HandPosition;
+        if (!HandTracked(OtherHand))
+            bSecondaryGrip[1 - Index] = false;
+        else if (Span.SizeSquared() >= FMath::Square(12.f))
+            DesiredRotation = FQuat::FindBetweenNormals(SecondaryGripDirection[1 - Index], Span.GetSafeNormal())
+                * SecondaryObjectRotation[1 - Index];
+    }
+
+    const FVector Anchor = Component->GetComponentTransform().TransformPosition(GripLocalAnchor[Index]);
+    FVector Target = Hand->GetComponentTransform().TransformPosition(GripHandOffset[Index]);
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(NexusGripSweep), false, this);
+    Query.AddIgnoredActor(Component->GetOwner());
+    FHitResult Block;
+    if (GetWorld()->SweepSingleByObjectType(Block, Anchor, Target, FQuat::Identity,
+        FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeSphere(4.f), Query))
+        Target = Block.bStartPenetrating ? Anchor : Block.Location;
+    GripTarget[Index] = FMath::VInterpConstantTo(GripTarget[Index], Target, Delta, 500.f);
+    GripTargetRotation[Index] = FMath::RInterpTo(GripTargetRotation[Index], DesiredRotation.Rotator(), Delta, 20.f);
+    Handle->SetTargetLocationAndRotation(GripTarget[Index], GripTargetRotation[Index]);
 }
 void ANexusVRCharacter::GripLeft(const FInputActionValue& V)
 {
@@ -653,39 +746,107 @@ void ANexusVRCharacter::RefreshLocalGrip(bool bLeft, const UEnhancedPlayerInput*
     {
         if (bControllerWasTracked[Index])
         {
-            UE_LOG(LogNexusMotionController, Warning, TEXT("Controller tracking lost (%s); grip released."), bLeft ? TEXT("left") : TEXT("right"));
+            UE_LOG(LogNexusMotionController, Warning, TEXT("NEXUS_CONTROLLER_%s_LOST; grip released."), bLeft ? TEXT("LEFT") : TEXT("RIGHT"));
             RecoverLocalGrip(bLeft);
         }
         bControllerWasTracked[Index] = false;
         return;
     }
-    if (!bControllerWasTracked[Index] && bGripRequiresNeutral[Index])
-        UE_LOG(LogNexusMotionController, Log, TEXT("Controller tracking restored (%s)."), bLeft ? TEXT("left") : TEXT("right"));
+    if (!bControllerWasTracked[Index])
+        UE_LOG(LogNexusMotionController, Display, TEXT("NEXUS_CONTROLLER_%s_TRACKED"), bLeft ? TEXT("LEFT") : TEXT("RIGHT"));
     bControllerWasTracked[Index] = true;
 
     const UInputAction* Action = bLeft ? LeftGripAction.Get() : RightGripAction.Get();
-    if (Input && Action && GripPressure(Input->GetActionValue(Action)) < GripReleaseThreshold)
+    if (Input && Action)
     {
-        SendGrip(bLeft, false);
-        bGripRequiresNeutral[Index] = false;
+        const float Curl = GripPressure(Input->GetActionValue(Action));
+        if (Curl < GripReleaseThreshold)
+        {
+            SendGrip(bLeft, false);
+            bGripRequiresNeutral[Index] = false;
+        }
+        const float Trigger = FMath::Max3(
+            Input->GetKeyValue(bLeft ? EKeys::OculusTouch_Left_Trigger_Axis : EKeys::OculusTouch_Right_Trigger_Axis),
+            Input->GetKeyValue(bLeft ? EKeys::ValveIndex_Left_Trigger_Axis : EKeys::ValveIndex_Right_Trigger_Axis),
+            Input->GetKeyValue(bLeft ? EKeys::Vive_Left_Trigger_Axis : EKeys::Vive_Right_Trigger_Axis));
+        const bool bHolding = bExpectedPhysicalGrip[Index] || bSecondaryGrip[Index];
+        AnimateGlove(bLeft, Curl, bHolding ? FMath::Max(Curl * .65f, Trigger) : Trigger);
     }
 }
 
 void ANexusVRCharacter::SetHandGripVisual(bool bLeft, bool bGripping)
 {
-    auto& Parts = bLeft ? LeftHandMeshes : RightHandMeshes;
-    for (int32 Index = 1; Index <= 4 && Parts.IsValidIndex(Index); ++Index)
+    AnimateGlove(bLeft, bGripping ? 1.f : 0.f, bGripping ? .75f : 0.f);
+}
+
+void ANexusVRCharacter::AnimateGlove(bool bLeft, float Curl, float IndexCurl)
+{
+    if (GetNetMode() == NM_DedicatedServer) return;
+    const int32 Index = bLeft ? 0 : 1;
+    Curl = FMath::GridSnap(FMath::Clamp(Curl, 0.f, 1.f), .05f);
+    IndexCurl = FMath::GridSnap(FMath::Clamp(IndexCurl, 0.f, 1.f), .05f);
+    if (Curl == LastHandCurl[Index] && IndexCurl == LastIndexCurl[Index]) return;
+    LastHandCurl[Index] = Curl;
+    LastIndexCurl[Index] = IndexCurl;
+
+    auto* Glove = bLeft ? LeftGlove.Get() : RightGlove.Get();
+    const double Side = bLeft ? -1.0 : 1.0;
+    TArray<FTransform> Bones;
+    Bones.Reserve(16);
+    Bones.Emplace(FQuat::Identity, FVector(4.0, 0.0, 0.0), FVector(.104, .074, .029));
+    Bones.Emplace(FQuat::Identity, FVector(-1.5, 0.0, 0.0), FVector(.050, .062, .033));
+    const double Lengths[] = {7.0, 7.8, 7.2, 5.7, 4.9};
+    const double Spread[] = {5.0, 1.0, -3.0, -9.0, 43.0};
+    for (int32 Finger = 0; Finger < 5; ++Finger)
     {
-        Parts[Index]->SetRelativeLocation(FVector(bGripping ? 5.f : 12.f,
-            (1.5f - (Index - 1)) * .027f, bGripping ? -2.f : 0.f));
-        Parts[Index]->SetRelativeRotation(FRotator(bGripping ? 38.f : 0.f, 0.f, 0.f));
+        const bool bThumb = Finger == 4;
+        FVector Joint = bThumb ? FVector(2.5, Side * 3.05, -.25)
+            : FVector(7.6, Side * (2.7 - Finger * 1.7), .15);
+        const double Flex = Finger == 0 ? IndexCurl : Curl;
+        const int32 Sections = bThumb ? 2 : 3;
+        for (int32 Segment = 0; Segment < Sections; ++Segment)
+        {
+            const double Share = bThumb ? (Segment == 0 ? .56 : .44)
+                : (Segment == 0 ? .46 : Segment == 1 ? .32 : .22);
+            const double Length = Lengths[Finger] * Share;
+            const FRotator Rotation(-Flex * (bThumb ? 26.0 : 24.0 + Segment * 29.0),
+                Side * (Spread[Finger] - (bThumb ? Flex * 23.0 : 0.0)), 0.0);
+            const FVector Vector = Rotation.Vector();
+            const double Width = (bThumb ? 1.7 : 1.58 - Finger * .08) - Segment * .18;
+            Bones.Emplace(Rotation, Joint + Vector * (Length * .5),
+                FVector((Length + .45) / 100.0, Width / 100.0, Width / 110.0));
+            Joint += Vector * Length;
+        }
     }
+    if (Glove->GetInstanceCount() == 0)
+    {
+        if (UMaterialInstanceDynamic* Material = Glove->CreateDynamicMaterialInstance(0))
+            Material->SetVectorParameterValue(TEXT("Color"),
+                bLeft ? FLinearColor(.08f, .22f, .29f) : FLinearColor(.28f, .10f, .23f));
+        Glove->AddInstances(Bones, false, false, false);
+    }
+    else
+        Glove->BatchUpdateInstancesTransforms(0, Bones, false, true, true);
+}
+
+void ANexusVRCharacter::PulseGrip(bool bLeft)
+{
+    auto* PC = Cast<APlayerController>(GetController());
+    if (!PC || !PC->IsLocalController()) return;
+    const EControllerHand Hand = bLeft ? EControllerHand::Left : EControllerHand::Right;
+    PC->SetHapticsByValue(.45f, .22f, Hand);
+    const TWeakObjectPtr<APlayerController> Owner(PC);
+    GetWorldTimerManager().SetTimer(GripHapticsTimer[bLeft ? 0 : 1],
+        FTimerDelegate::CreateLambda([Owner, Hand]()
+        {
+            if (auto* Player = Owner.Get()) Player->SetHapticsByValue(0.f, 0.f, Hand);
+        }), .06f, false);
 }
 void ANexusVRCharacter::ApplyGrip(bool bLeft, bool bPressed)
 {
     if (!HasAuthority()) return;
     auto* Handle = bLeft ? LeftHandle.Get() : RightHandle.Get();
-    if (!bPressed) { Handle->ReleaseComponent(); return; }
+    if (!bPressed) { ReleaseVRGrip(bLeft); return; }
     const double Now = GetWorld()->GetTimeSeconds();
     double& Last = LastGripPress[bLeft ? 0 : 1];
     if (!IsLocallyControlled() && Now-Last < .15) return;
@@ -796,9 +957,9 @@ void ANexusVRCharacter::Tick(float Delta)
     }
     if (HasAuthority())
     {
-        UpdateGrab(LeftHand,LeftHandle);
+        UpdateGrab(true, Delta);
         if (bDesktopHolding) UpdateDesktopGrab();
-        else UpdateGrab(RightHand,RightHandle);
+        else UpdateGrab(false, Delta);
     }
 }
 
