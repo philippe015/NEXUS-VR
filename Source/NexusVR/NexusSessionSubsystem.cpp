@@ -1,4 +1,5 @@
 #include "NexusSessionSubsystem.h"
+#include "NexusVersion.h"
 #include "OnlineSubsystemUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
@@ -10,7 +11,7 @@
 namespace
 {
     const FName NexusTag(TEXT("NEXUS_BUILD"));
-    const FString BuildTag(TEXT("0.1.5-dev"));
+    const FString BuildTag(NEXUS_BUILD_TAG);
     const FString MigrationSlot(TEXT("NexusHandoffV1"));
     const FName FrameTag(TEXT("NDN_FRAME10"));
     const FName MemoryTag(TEXT("NDN_FREE_MIB"));
