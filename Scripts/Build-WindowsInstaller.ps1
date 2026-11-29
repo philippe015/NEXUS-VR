@@ -35,6 +35,12 @@ try {
         }
     }
     if (-not $InnoCompiler -or -not (Test-Path -LiteralPath $InnoCompiler -PathType Leaf)) { throw 'Install Inno Setup 6.3+ or specify -InnoCompiler.' }
+    if ($Version -eq '0.1.7') {
+        $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+        if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
+            throw 'The .NET Framework C# compiler is required to build the Windows launcher.'
+        }
+    }
     if (-not $Output) { $Output = Join-Path 'D:\NexusBuilds' ('NEXUS-VR-' + $Version + '-Release-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')) }
     $tag = if ($Version -eq '0.1.6') { "v0.1.6-windows-test.$ReleaseNumber" } else { "v0.1.7-vr-test.$ReleaseNumber" }
     $Output = [IO.Path]::GetFullPath($Output)
@@ -55,10 +61,6 @@ try {
     $containers = @(Get-ChildItem -LiteralPath (Join-Path $gameRoot 'NexusVR') -Recurse -File | Where-Object { $_.Extension -in @('.pak','.ucas') })
     if ($containers.Count -eq 0) { throw 'Cooked game containers not found.' }
     if ($Version -eq '0.1.7') {
-        $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-        if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
-            throw 'The .NET Framework C# compiler is required to build the Windows launcher.'
-        }
         $launcherSource = Join-Path $root 'Installer\NexusLauncher.cs'
         $launcherExe = Join-Path $gameRoot 'NexusLauncher.exe'
         & $compiler /nologo /target:winexe /platform:x64 /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/out:$launcherExe" $launcherSource
@@ -79,7 +81,7 @@ try {
     $notes = if ($Version -eq '0.1.6') {
         @("# NEXUS VR $tag",'', 'Préversion expérimentale Windows 11 x64. Installation hors ligne et recette propre requises avant publication.', '', 'Quest 3/OpenXR, SteamVR et performances VR ne sont pas validés.') -join "`n"
     } else {
-        @("# NEXUS VR $tag",'', 'Préversion expérimentale issue de la branche vr-0.1.7.', '', 'Les rapports automatiques restent désactivés faute de consentement et d’endpoint HTTPS configuré; le récepteur n’est pas déployé.', '', 'N’inclut aucune déclaration de validation Quest 3, SteamVR, OpenXR matériel, confort ni cadence 72/90 Hz tant que ces essais ne sont pas réalisés.') -join "`n"
+        @("# NEXUS VR $tag",'', 'Préversion expérimentale issue de la branche vr-0.1.7.', '', 'Le lanceur propose Écran PC, SteamVR et Meta Quest Link pour Nexus City et VRTest. Il affiche le runtime OpenXR configuré et indique si le jeu détecte le casque et active le rendu stéréo. Les réglages OpenXR de Windows restent sous le contrôle de l’utilisateur.', '', 'Les rapports automatiques restent désactivés faute de consentement et d’endpoint HTTPS configuré; le récepteur n’est pas déployé.', '', 'N’inclut aucune déclaration de validation Quest 3, SteamVR, OpenXR matériel, confort ni cadence 72/90 Hz tant que ces essais ne sont pas réalisés.') -join "`n"
     }
     Set-Content -LiteralPath (Join-Path $Output 'RELEASE-NOTES.md') -Value $notes -Encoding utf8
     Write-Host "Installer: $setup"
