@@ -46,6 +46,20 @@ Relever la version du redistribuable Visual C++ x64 avant et après l’installa
 
 Ouvrir **Nexus City - Desktop** depuis le menu Démarrer. Sélectionner le clavier français AZERTY dans Windows. Vérifier Z et S pour avancer et reculer, Q et D pour se déplacer latéralement, la souris pour orienter la vue, le clic gauche maintenu pour saisir puis relâcher un module, Maj gauche pour courir, Espace pour sauter et Ctrl gauche pour s’accroupir. Entrer à pied dans le pavillon 03 depuis le trottoir nord. Contrôler les surfaces en béton et titane et les accents cyan et ambre à l’extérieur et à l’intérieur. Fermer le jeu, désinstaller et vérifier le retrait du jeu et des raccourcis ainsi que la conservation des sauvegardes.
 
+## Lanceur Windows v0.1.7
+
+**Nexus City - VR** ouvre le lanceur avec Nexus City présélectionnée. **VRTest - OpenXR** présélectionne VRTest. Choisir ensuite SteamVR ou Meta Quest Link. **Nexus City - Desktop** lance la ville avec `-nohmd`. La préversion v0.1.7 a ses propres dossiers d’installation et de données.
+
+Le lanceur affiche le manifeste choisi par `XR_RUNTIME_JSON` ou par `HKLM\SOFTWARE\Khronos\OpenXR\1\ActiveRuntime` dans la vue 64 bits. Il consulte cette configuration en lecture seule. La présence d’un processus SteamVR ou Meta indique que le logiciel tourne. Le jeu vérifie ensuite la disponibilité du casque et l’activation du rendu stéréo. Après un échec, fermer le jeu, corriger la connexion ou sélectionner manuellement le runtime voulu dans son application, puis relancer avec le même bouton.
+
+Pour reproduire le défaut sur la v0.1.6, relever la cible et les arguments du raccourci, la ligne de commande du jeu, le manifeste 64 bits et l’éventuelle surcharge `XR_RUNTIME_JSON`. Relever les lignes `LogOpenXR*`, les codes `XR_ERROR_*` et les messages D3D12 dans le journal. Noter si la fenêtre du jeu est visible, si le runtime détecte le Quest et si le casque reçoit une image dans les deux yeux.
+
+1. Vérifier l’installation côte à côte et les raccourcis. Lancer Nexus City en mode PC et vérifier la carte et les commandes AZERTY.
+2. Choisir SteamVR avec Meta configuré, puis l’inverse. Vérifier que le lanceur affiche le runtime trouvé et que la valeur du registre reste identique.
+3. Essayer le bon runtime avec le casque déconnecté. Vérifier le message d’échec, le journal local et l’incident dans le TEST CENTER si le jeu atteint le collecteur. Un arrêt avant le collecteur laisse le journal local comme preuve. Garder les envois automatiques désactivés pendant cette recette.
+4. Avec le Quest 3 connecté, essayer VRTest et Nexus City avec chacun des deux runtimes. Relever le runtime indiqué au démarrage et le marqueur `NEXUS_OPENXR_READY`. Vérifier l’image dans chaque œil et le suivi. Consigner les résultats par runtime, avec le commit et le SHA-256 de l’installateur.
+5. Fermer le jeu et relancer un autre mode depuis le lanceur.
+
 ## Recette Quest 3 et OpenXR
 
 Ces essais se font avec le paquet installé sur le PC Windows. Ils complètent la recette sans casque et disposent de leurs propres résultats.

@@ -54,6 +54,18 @@ try {
     }
     $containers = @(Get-ChildItem -LiteralPath (Join-Path $gameRoot 'NexusVR') -Recurse -File | Where-Object { $_.Extension -in @('.pak','.ucas') })
     if ($containers.Count -eq 0) { throw 'Cooked game containers not found.' }
+    if ($Version -eq '0.1.7') {
+        $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+        if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
+            throw 'The .NET Framework C# compiler is required to build the Windows launcher.'
+        }
+        $launcherSource = Join-Path $root 'Installer\NexusLauncher.cs'
+        $launcherExe = Join-Path $gameRoot 'NexusLauncher.exe'
+        & $compiler /nologo /target:winexe /platform:x64 /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/out:$launcherExe" $launcherSource
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $launcherExe -PathType Leaf)) {
+            throw 'NEXUS VR launcher compilation failed.'
+        }
+    }
     $iss = Join-Path $root 'Installer\NexusVR.iss'
     & $InnoCompiler "/DPackageDir=$gameRoot" "/DSetupOutput=$Output" "/DAppVersion=$Version" $iss
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }

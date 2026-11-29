@@ -30,6 +30,11 @@ La branche [`vr-0.1.7`](https://github.com/philippe015/NEXUS-VR/tree/vr-0.1.7) p
 
 Un collecteur d’incidents avec consentement révocable et file anonymisée, désactivé par défaut, est en cours d’ajout. Le récepteur Cloudflare de référence n’est ni déployé ni testé de bout en bout; aucun rapport automatique n’est transmis. [Architecture et état du récepteur](https://github.com/philippe015/NEXUS-VR/blob/vr-0.1.7/Services/report-api/README.md).
 
+
+### Lanceur Windows et diagnostic OpenXR
+
+Le lanceur de développement propose l’écran PC, SteamVR et Meta Quest Link pour Nexus City et VRTest. Le paquet et le Quest 3 restent à vérifier sur Windows. [Parcours de validation](INSTALLATION-WINDOWS.md#lanceur-windows-v017).
+
 ### Essayer Nexus City
 
 Ouvrir `/Game/NexusVR/Maps/NexusCity` dans Unreal Editor 5.9 et lancer **Jouer**. Sans casque, utiliser **ZQSD** pour se déplacer et la **souris** pour viser. Maintenir le **clic gauche** sur un module de l’atelier pour le saisir, puis relâcher le bouton pour le lâcher. Les touches **W** et **A** fonctionnent aussi pour les claviers QWERTY. En solo, maintenir **Maj gauche** pour courir, appuyer sur **Espace** pour sauter et maintenir **Ctrl gauche** pour s’accroupir. Le pavillon 03 de Nexus City est accessible à pied depuis le trottoir nord. [Rapport technique v0.1.6](VALIDATION-016.md).

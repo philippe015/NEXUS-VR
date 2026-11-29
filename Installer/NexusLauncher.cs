@@ -1,0 +1,217 @@
+using Microsoft.Win32;
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Text;
+using System.Windows.Forms;
+
+internal sealed class NexusLauncher : Form
+{
+    private readonly ComboBox map = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Label status = new Label { AutoSize = true, MaximumSize = new Size(490, 0) };
+    private readonly Timer timer = new Timer { Interval = 1000 };
+    private readonly string root = AppDomain.CurrentDomain.BaseDirectory;
+    private Process game;
+    private string logPath;
+    private string lastMode;
+    private bool observedResult;
+    private DateTime launchedAt;
+    private string attempt;
+
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        bool first;
+        using (var instance = new System.Threading.Mutex(true, @"Local\NexusVR-Launcher-017", out first))
+        {
+            if (!first)
+            {
+                MessageBox.Show("Le lanceur NEXUS VR est déjà ouvert.", "NEXUS VR");
+                return;
+            }
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new NexusLauncher(args));
+        }
+    }
+
+    private NexusLauncher(string[] args)
+    {
+        Text = "NEXUS VR";
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        var layout = new FlowLayoutPanel {
+            AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown,
+            WrapContents = false, Padding = new Padding(18), MinimumSize = new Size(530, 340)
+        };
+        Controls.Add(layout);
+        layout.Controls.Add(new Label { Text = "Carte", AutoSize = true });
+        map.Items.AddRange(new object[] { "Nexus City", "VRTest" });
+        map.SelectedIndex = Array.IndexOf(args, "--vrtest") >= 0 ? 1 : 0;
+        layout.Controls.Add(map);
+        AddButton(layout, "Jouer sur écran PC", delegate { Launch("PC"); });
+        AddButton(layout, "Jouer en VR avec SteamVR", delegate { Launch("SteamVR"); });
+        AddButton(layout, "Jouer en VR avec Meta Quest Link", delegate { Launch("Meta Quest Link"); });
+        AddButton(layout, "Actualiser le diagnostic OpenXR", ShowDiagnostic);
+        AddButton(layout, "Ouvrir le dossier du dernier journal", OpenLogs);
+        layout.Controls.Add(status);
+        timer.Tick += delegate { CheckGame(); };
+        timer.Start();
+        FormClosed += delegate { timer.Dispose(); if (game != null) game.Dispose(); };
+        ShowDiagnostic();
+        if (Array.IndexOf(args, "--desktop") >= 0) Shown += delegate { Launch("PC"); };
+    }
+
+    private static void AddButton(FlowLayoutPanel layout, string label, Action action)
+    {
+        var button = new Button { Text = label, AutoSize = true };
+        button.Click += delegate { action(); };
+        layout.Controls.Add(button);
+    }
+
+    private static string RuntimeManifest(out string source)
+    {
+        string overridden = Environment.GetEnvironmentVariable("XR_RUNTIME_JSON");
+        if (!String.IsNullOrEmpty(overridden))
+        {
+            source = "XR_RUNTIME_JSON";
+            return overridden;
+        }
+        source = "registre Windows 64 bits";
+        using (var hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+        using (var key = hive.OpenSubKey(@"SOFTWARE\Khronos\OpenXR\1"))
+            return key == null ? null : key.GetValue("ActiveRuntime") as string;
+    }
+
+    private static string GetRuntime(out string details)
+    {
+        string source;
+        string manifest = RuntimeManifest(out source);
+        if (!File.Exists(manifest))
+        {
+            details = "Manifeste OpenXR introuvable (" + source + ").";
+            return "";
+        }
+        string name = Path.GetFileName(manifest);
+        string runtime = "inconnu";
+        if (name.Equals("steamxr_win64.json", StringComparison.OrdinalIgnoreCase)) runtime = "SteamVR";
+        if (name.Equals("oculus_openxr_64.json", StringComparison.OrdinalIgnoreCase)) runtime = "Meta Quest Link";
+        details = "Runtime OpenXR configuré : " + runtime + " (" + source + ", " + name + ").";
+        return runtime;
+    }
+
+    private static bool IsRunning(string name)
+    {
+        var processes = Process.GetProcessesByName(name);
+        bool running = processes.Length > 0;
+        foreach (var process in processes) process.Dispose();
+        return running;
+    }
+
+    private void ShowDiagnostic()
+    {
+        try
+        {
+            string details;
+            GetRuntime(out details);
+            status.Text = details
+                + "\nSteamVR : " + (IsRunning("vrserver") ? "processus détecté" : "processus absent")
+                + " | Meta : " + (IsRunning("OVRServer_x64") ? "processus détecté" : "processus absent")
+                + "\nLa présence du casque est vérifiée au lancement VR.";
+        }
+        catch (Exception ex) { status.Text = "Diagnostic OpenXR indisponible : " + ex.Message; }
+    }
+
+    private void Launch(string mode)
+    {
+        try
+        {
+            bool vr = mode != "PC";
+            if (vr)
+            {
+                string details;
+                string runtime = GetRuntime(out details);
+                if (runtime != mode)
+                {
+                    status.Text = "OpenXR ne peut pas démarrer dans le mode choisi. " + details
+                        + "\nSélectionnez " + mode + " comme runtime OpenXR dans son application, puis réessayez."
+                        + "\nSi XR_RUNTIME_JSON est défini, vérifiez sa valeur avant de relancer le lanceur.";
+                    return;
+                }
+            }
+            if (game != null && !game.HasExited)
+            {
+                status.Text = "Fermez le jeu, puis sélectionnez à nouveau le mode voulu.";
+                return;
+            }
+            if (IsRunning("NexusVR") || IsRunning("NexusVR-Win64-Development"))
+            {
+                status.Text = "Une instance de NEXUS VR est déjà ouverte. Fermez-la avant de relancer.";
+                return;
+            }
+            if (game != null) { game.Dispose(); game = null; }
+            string binaryDir = Path.Combine(root, @"NexusVR\Binaries\Win64");
+            string executable = Path.Combine(binaryDir, "NexusVR.exe");
+            if (!File.Exists(executable))
+                executable = Path.Combine(binaryDir, "NexusVR-Win64-Development.exe");
+            string mapName = map.SelectedIndex == 1 ? "VRTest" : "NexusCity";
+            string userDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusVR-017");
+            logPath = Path.Combine(userDir, "Saved", "Logs", "NexusVR.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(logPath));
+            attempt = Guid.NewGuid().ToString("N");
+            game = Process.Start(new ProcessStartInfo(executable,
+                "/Game/NexusVR/Maps/" + mapName + (vr ? " -vr" : " -nohmd")
+                + " -userdir=\"" + userDir + "\" -NexusLaunchId=" + attempt + " -abslog=\"" + logPath + "\"") { WorkingDirectory = root, UseShellExecute = false });
+            lastMode = mode;
+            observedResult = false;
+            launchedAt = DateTime.UtcNow;
+            status.Text = vr ? "Démarrage OpenXR. Mettez le casque et ouvrez la session PCVR."
+                : "Lancement sur écran PC.";
+        }
+        catch (Exception ex) { status.Text = "Lancement impossible : " + ex.Message; }
+    }
+
+    private void CheckGame()
+    {
+        if (game == null || lastMode == "PC" || observedResult) return;
+        string tail = "";
+        try
+        {
+            if (File.GetLastWriteTimeUtc(logPath) >= launchedAt.AddSeconds(-1))
+                using (var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    stream.Seek(Math.Max(0, stream.Length - 65536), SeekOrigin.Begin);
+                    using (var reader = new StreamReader(stream, Encoding.UTF8)) tail = reader.ReadToEnd();
+                }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+
+        if (tail.Contains("NEXUS_OPENXR_READY " + attempt))
+        {
+            observedResult = true;
+            status.Text = "Casque détecté, rendu stéréo OpenXR activé (" + lastMode + ").";
+        }
+        else if (tail.Contains("NEXUS_OPENXR_START_FAILED " + attempt) || game.HasExited
+            || (DateTime.UtcNow - launchedAt).TotalSeconds >= 120)
+        {
+            observedResult = true;
+            status.Text = "OpenXR n’a pas confirmé le démarrage du casque (" + lastMode + ")."
+                + "\nVérifiez le journal et la connexion du casque dans " + lastMode + "."
+                + "\nFermez le jeu s’il est encore ouvert, puis relancez dans le mode choisi.";
+        }
+    }
+
+    private void OpenLogs()
+    {
+        if (String.IsNullOrEmpty(logPath))
+        {
+            status.Text = "Lancez le jeu pour créer un journal de cette session.";
+            return;
+        }
+        try { Process.Start(Path.GetDirectoryName(logPath)); }
+        catch (Exception ex) { status.Text = "Dossier des journaux inaccessible : " + ex.Message; }
+    }
+}

@@ -33,6 +33,8 @@ public:
 private:
     friend class FNexusReportLogSink;
     void CaptureLog(const TCHAR* Message, ELogVerbosity::Type Verbosity, const FName& Category);
+    void CaptureOpenXRStartupLog();
+    void CheckOpenXRStartup();
     void HandleSystemError();
     void RecoverInterruptedSession();
     void QueueIncident(const FString& Reason);
@@ -57,6 +59,8 @@ private:
     int32 OpenXRErrorCount = 0;
     int32 GraphicsErrorCount = 0;
     int32 ControllerIssueCount = 0;
+    FString OpenXRLaunchId;
+    double OpenXRDeadline = 0.0;
     double LastQueuedAt = 0.0;
     double LastSendAt = 0.0;
     double LastQueuePollAt = 0.0;

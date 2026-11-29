@@ -44,3 +44,5 @@ Voir [architecture NDN](NETWORK-ARCHITECTURE.md). Premières sources réseau pub
 
 
 | Programme testeurs | Préversions et signalement automatique | v0.1.6-test.1 attend la recette hors ligne; v0.1.7-vr-test.1 attend compilation C++ et smoke test. Collecteur et récepteur en développement; non compilés/non déployés. Dernière release publiée : aucune vérifiée au 29 novembre 2026. Voir [PROGRAMME-TESTEURS.md](PROGRAMME-TESTEURS.md) et [récepteur](https://github.com/philippe015/NEXUS-VR/blob/vr-0.1.7/Services/report-api/README.md) |
+
+Le correctif de lancement Windows v0.1.7 ajoute la sélection écran PC, SteamVR ou Meta Quest Link pour Nexus City et VRTest, ainsi que le diagnostic OpenXR. Compilation Win64 et recette Quest 3 en attente. [Recette du lanceur](INSTALLATION-WINDOWS.md#lanceur-windows-v017).

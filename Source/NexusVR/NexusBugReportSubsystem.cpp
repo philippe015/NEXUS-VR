@@ -2,8 +2,11 @@
 
 #include "CoreGlobals.h"
 #include "Engine/Engine.h"
+#include "HeadMountedDisplayFunctionLibrary.h"
+#include "StereoRendering.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformFileManager.h"
+#include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformProperties.h"
 #include "HAL/PlatformMemory.h"
@@ -13,6 +16,8 @@
 #include "Interfaces/IHttpResponse.h"
 #include "IXRTrackingSystem.h"
 #include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/EngineVersion.h"
@@ -71,6 +76,15 @@ void UNexusBugReportSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     RecoverInterruptedSession();
     IFileManager::Get().MakeDirectory(*QueueDirectory(), true);
     FFileHelper::SaveStringToFile(FDateTime::UtcNow().ToIso8601(), *ActiveSessionPath());
+    if (!IsRunningDedicatedServer() && !IsRunningCommandlet()
+        && FParse::Param(FCommandLine::Get(), TEXT("vr"))
+        && !FParse::Param(FCommandLine::Get(), TEXT("nohmd")))
+    {
+        FParse::Value(FCommandLine::Get(), TEXT("NexusLaunchId="), OpenXRLaunchId);
+        OpenXRLaunchId = OpenXRLaunchId.Left(32);
+        OpenXRDeadline = FPlatformTime::Seconds() + 30.0;
+        CaptureOpenXRStartupLog();
+    }
     LogSink = new FNexusReportLogSink(this);
     if (GLog) GLog->AddOutputDevice(LogSink);
     FCoreDelegates::OnHandleSystemError.AddUObject(this, &UNexusBugReportSubsystem::HandleSystemError);
@@ -154,7 +168,7 @@ FString UNexusBugReportSubsystem::Sanitize(FString Value) const
     {
         const FRegexPattern Pattern(Patterns[Index], ERegexPatternFlags::CaseInsensitive);
         FRegexMatcher Matcher(Pattern, Value);
-        if (Matcher.IsValid()) Value = Matcher.ReplaceAll(Replacements[Index]);
+        Value = Matcher.ReplaceAll(Replacements[Index]);
     }
     return Value.Left(1200);
 }
@@ -187,6 +201,60 @@ void UNexusBugReportSubsystem::CaptureLog(const TCHAR* Message, ELogVerbosity::T
     if (bRelevantController && bError) ++ControllerIssueCount;
 }
 
+void UNexusBugReportSubsystem::CaptureOpenXRStartupLog()
+{
+    FString LogPath;
+    if (!FParse::Value(FCommandLine::Get(), TEXT("abslog="), LogPath))
+        LogPath = FPaths::ProjectLogDir() / (FString(FApp::GetProjectName()) + TEXT(".log"));
+
+    if (GLog) GLog->Flush();
+    const int64 Size = IFileManager::Get().FileSize(*LogPath);
+    FString StartupLog;
+    if (Size <= 0 || Size > 4 * 1024 * 1024 || !FFileHelper::LoadFileToString(StartupLog, *LogPath)) return;
+    TArray<FString> Lines;
+    StartupLog.ParseIntoArrayLines(Lines);
+    for (const FString& Line : Lines)
+    {
+        const int32 CategoryStart = Line.Find(TEXT("LogOpenXR"));
+        if (CategoryStart == INDEX_NONE) continue;
+        const int32 CategoryEnd = Line.Find(TEXT(": "), ESearchCase::CaseSensitive, ESearchDir::FromStart, CategoryStart);
+        if (CategoryEnd == INDEX_NONE) continue;
+        const FString Category = Line.Mid(CategoryStart, CategoryEnd - CategoryStart);
+        const FString Message = Line.Mid(CategoryEnd + 2);
+        if (Message.StartsWith(TEXT("Error: ")))
+            CaptureLog(*Message.Mid(7), ELogVerbosity::Error, FName(*Category));
+        else if (Message.StartsWith(TEXT("Warning: ")))
+            CaptureLog(*Message.Mid(9), ELogVerbosity::Warning, FName(*Category));
+    }
+}
+
+void UNexusBugReportSubsystem::CheckOpenXRStartup()
+{
+    if (OpenXRDeadline == 0.0) return;
+
+    const bool bIsOpenXR = GEngine && GEngine->XRSystem.IsValid()
+        && GEngine->XRSystem->GetSystemName() == FName(TEXT("OpenXR"));
+    const bool bStereoActive = bIsOpenXR && GEngine->StereoRenderingDevice.IsValid()
+        && GEngine->StereoRenderingDevice->IsStereoEnabled()
+        && UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayConnected();
+    if (bStereoActive)
+    {
+        OpenXRDeadline = 0.0;
+        UE_LOG(LogTemp, Display, TEXT("NEXUS_OPENXR_READY %s"), *OpenXRLaunchId);
+        if (GLog) GLog->Flush();
+    }
+    else if (FPlatformTime::Seconds() >= OpenXRDeadline)
+    {
+        OpenXRDeadline = 0.0;
+        const TCHAR* Reason = bIsOpenXR
+            ? TEXT("OpenXR : casque ou rendu stéréo indisponible après le démarrage.")
+            : TEXT("OpenXR : le moteur n’a pas initialisé le système XR.");
+        CaptureLog(Reason, ELogVerbosity::Error, FName(TEXT("LogOpenXR")));
+        UE_LOG(LogTemp, Display, TEXT("NEXUS_OPENXR_START_FAILED %s | %s"), *OpenXRLaunchId, Reason);
+        if (GLog) GLog->Flush();
+    }
+}
+
 void UNexusBugReportSubsystem::HandleSystemError()
 {
     { FScopeLock Lock(&EventMutex); ++CrashCount; }
@@ -208,7 +276,7 @@ void UNexusBugReportSubsystem::RecoverInterruptedSession()
 
     TArray<FString> Logs;
     IFileManager::Get().FindFiles(Logs, *(FPaths::ProjectLogDir() / TEXT("*.log")), true, false);
-    Logs.Remove(FApp::GetProjectName() + TEXT(".log"));
+    Logs.Remove(FString(FApp::GetProjectName()) + TEXT(".log"));
     Logs.Remove(FPaths::GetBaseFilename(FPlatformProcess::ExecutablePath()) + TEXT(".log"));
     if (!Logs.IsEmpty())
     {
@@ -253,6 +321,7 @@ void UNexusBugReportSubsystem::RecordFrame(float DeltaSeconds, bool bInHmdEnable
         FrameMilliseconds.Add(static_cast<double>(DeltaSeconds) * 1000.0);
         if (FrameMilliseconds.Num() > 600) FrameMilliseconds.RemoveAt(0, 1, EAllowShrinking::No);
     }
+    CheckOpenXRStartup();
     bool bShouldQueueIncident = false;
     const double MonotonicNow = FPlatformTime::Seconds();
     if (MonotonicNow - LastQueuedAt >= MinimumIncidentIntervalSeconds)
@@ -299,9 +368,14 @@ FString UNexusBugReportSubsystem::BuildReportJson(const FString& Reason) const
     const FString RuntimeName = bXRAvailable ? GEngine->XRSystem->GetSystemName().ToString() : TEXT("none");
     FString ActiveRuntime = TEXT("unknown");
 #if PLATFORM_WINDOWS
-    FWindowsPlatformMisc::QueryRegKey(HKEY_CURRENT_USER, TEXT("SOFTWARE\\Khronos\\OpenXR\\1"), TEXT("ActiveRuntime"), ActiveRuntime);
-    if (ActiveRuntime == TEXT("unknown"))
-        FWindowsPlatformMisc::QueryRegKey(HKEY_LOCAL_MACHINE, TEXT("SOFTWARE\\Khronos\\OpenXR\\1"), TEXT("ActiveRuntime"), ActiveRuntime);
+    FString Manifest = FPlatformMisc::GetEnvironmentVariable(TEXT("XR_RUNTIME_JSON"));
+    if (Manifest.IsEmpty())
+        FWindowsPlatformMisc::QueryRegKey(HKEY_LOCAL_MACHINE, TEXT("SOFTWARE\\Khronos\\OpenXR\\1"), TEXT("ActiveRuntime"), Manifest);
+    const FString ManifestName = FPaths::GetCleanFilename(Manifest);
+    if (ManifestName.Equals(TEXT("steamxr_win64.json"), ESearchCase::IgnoreCase))
+        ActiveRuntime = TEXT("SteamVR");
+    else if (ManifestName.Equals(TEXT("oculus_openxr_64.json"), ESearchCase::IgnoreCase))
+        ActiveRuntime = TEXT("Meta Quest Link");
 #endif
     FString ProjectVersion = TEXT("unknown");
     if (GConfig) GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), ProjectVersion, GGameIni);
