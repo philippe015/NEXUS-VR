@@ -46,6 +46,7 @@ public:
     virtual void PawnClientRestart() override;
     virtual void UnPossessed() override;
     bool UsesDesktopControls() const { return bDesktopControls; }
+    bool IsVRStartupPending() const;
 protected:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="VR") TObjectPtr<USceneComponent> VROrigin;
@@ -85,6 +86,9 @@ private:
     bool bTeleportDestinationValid = false;
     bool bTurnLatched = false;
     bool bDesktopControls = false;
+    bool bVRRequested = false;
+    bool bXRControlModeInitialized = false;
+    bool bXRControlModeActive = false;
     bool bDesktopHolding = false;
     float DesktopHoldDistance = 0.f;
     double LastDesktopGrab = -100.0;
@@ -158,6 +162,7 @@ private:
     void ReleaseDesktopGrab();
     void ApplyDesktopGrab(bool bPressed);
     void UpdateDesktopGrab();
+    void RefreshXRControlMode();
     bool CanGrab(const UPrimitiveComponent* Component) const;
     UFUNCTION(Server, Reliable) void ServerDesktopGrab(bool bPressed);
 };

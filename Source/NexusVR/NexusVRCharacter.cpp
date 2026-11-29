@@ -1,1005 +1,412 @@
-#include "NexusVRCharacter.h"
-#include "NexusBugReportSubsystem.h"
-#include "NexusSessionSubsystem.h"
-#include "NexusNetworkProp.h"
-#include "Components/TextRenderComponent.h"
-#include "Engine/GameInstance.h"
-#include "GameFramework/PlayerState.h"
-#include "Camera/CameraComponent.h"
-#include "Components/CapsuleComponent.h"
-#include "Components/PrimitiveComponent.h"
-#include "Components/SceneComponent.h"
-#include "Components/StaticMeshComponent.h"
-#include "Engine/Engine.h"
-#include "HAL/FileManager.h"
-#include "HAL/PlatformFileManager.h"
-#include "HAL/PlatformProcess.h"
-#include "HAL/PlatformProperties.h"
-#include "HAL/PlatformMemory.h"
-#include "Misc/EngineVersion.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
-#include "Misc/App.h"
-#include "Algo/Reverse.h"
-#include "Serialization/JsonSerializer.h"
-#include "Serialization/JsonWriter.h"
-#include "Engine/StaticMesh.h"
-#include "UObject/ConstructorHelpers.h"
-#include "HeadMountedDisplayFunctionLibrary.h"
-#include "IXRTrackingSystem.h"
-#include "Engine/LocalPlayer.h"
-#include "Engine/OverlapResult.h"
-#include "Engine/World.h"
-#include "EngineUtils.h"
-#include "Net/UnrealNetwork.h"
-#include "EnhancedInputComponent.h"
-#include "EnhancedInputSubsystems.h"
-#include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/PlayerController.h"
-#include "InputAction.h"
-#include "InputMappingContext.h"
-#include "MotionControllerComponent.h"
-#include "NavigationSystem.h"
-#include "PhysicsEngine/PhysicsHandleComponent.h"
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×Í=å:-jZ.¶›­–)Ş³R6–æ6ÇVFR$æW‡W5e$6†&7FW"æ‚ Ğ¢6–æ6ÇVFR$æW‡W4'Vu&W÷'E7V'7—7FVÒæ‚ Ğ¢6–æ6ÇVFR$æW‡W56W76–öå7V'7—7FVÒæ‚ Ğ¢6–æ6ÇVFR$æW‡W4æWGv÷&µ&÷æ‚ Ğ¢6–æ6ÇVFR$6ö×öæVçG2õFW‡E&VæFW$6ö×öæVçBæ‚ Ğ¢6–æ6ÇVFR$Væv–æRôvÖT–ç7Fæ6Ræ‚ Ğ¢6–æ6ÇVFR$vÖTg&ÖWv÷&²õÆ–W%7FFRæ‚ Ğ¢6–æ6ÇVFR$6ÖW&ô6ÖW&6ö×öæVçBæ‚ Ğ¢6–æ6ÇVFR$6ö×öæVçG2ô67VÆT6ö×öæVçBæ‚ Ğ¢6–æ6ÇVFR$6ö×öæVçG2õ&–Ö—F—fT6ö×öæVçBæ‚ Ğ¢6–æ6ÇVFR$6ö×öæVçG2õ66VæT6ö×öæVçBæ‚ Ğ¢6–æ6ÇVFR$6ö×öæVçG2õ7FF–4ÖW6„6ö×öæVçBæ‚ Ğ¢6–æ6ÇVFR$Væv–æRôVæv–æRæ‚ Ğ¢6–æ6ÇVFR$„Âôf–ÆTÖævW"æ‚ Ğ¢6–æ6ÇVFR$„ÂõÆFf÷&Ôf–ÆTÖævW"æ‚ Ğ¢6–æ6ÇVFR$„ÂõÆFf÷&Õ&ö6W72æ‚ Ğ¢6–æ6ÇVFR$„ÂõÆFf÷&Õ&÷W'F–W2æ‚ Ğ¢6–æ6ÇVFR$„ÂõÆFf÷&ÔÖVÖ÷'’æ‚ Ğ¢6–æ6ÇVFR$Ö—62ôVæv–æUfW'6–öâæ‚ Ğ¢6–æ6ÇVFR$Ö—62ôf–ÆT†VÇW"æ‚ Ğ¢6–æ6ÇVFR$Ö—62õF‡2æ‚ Ğ¢6–æ6ÇVFR$Ö—62ôæ‚ Ğ¢6–æ6ÇVFR$Ö—62ô6öÖÖæDÆ–æRæ‚ Ğ¢6–æ6ÇVFR$Ö—62õ'6Ræ‚ Ğ¢6–æ6ÇVFR$Ævòõ&WfW'6Ræ‚ Ğ¢6–æ6ÇVFR%6W&–Æ—¦F–öâô§6öå6W&–Æ—¦W"æ‚ Ğ¢6–æ6ÇVFR%6W&–Æ—¦F–öâô§6öåw&—FW"æ‚ Ğ¢6–æ6ÇVFR$Væv–æRõ7FF–4ÖW6‚æ‚ Ğ¢6–æ6ÇVFR%Tö&¦V7Bô6öç7G'V7F÷$†VÇW'2æ‚ Ğ¢6–æ6ÇVFR$†VDÖ÷VçFVDF—7Æ”gVæ7F–öäÆ–'&'’æ‚ Ğ¢6–æ6ÇVFR$•…%G&6¶–æu7—7FVÒæ‚ Ğ¢6–æ6ÇVFR$Væv–æRôÆö6ÅÆ–W"æ‚ Ğ¢6–æ6ÇVFR$Væv–æRô÷fW&Æ&W7VÇBæ‚ Ğ¢6–æ6ÇVFR$Væv–æRõv÷&ÆBæ‚ Ğ¢6–æ6ÇVFR$Væv–æUWF–Ç2æ‚ Ğ¢6–æ6ÇVFR$æWBõVç&VÄæWGv÷&²æ‚ Ğ¢6–æ6ÇVFR$Væ†æ6VD–çWD6ö×öæVçBæ‚ Ğ¢6–æ6ÇVFR$Væ†æ6VD–çWE7V'7—7FV×2æ‚ Ğ¢6–æ6ÇVFR$vÖTg&ÖWv÷&²ô6†&7FW$Ö÷fVÖVçD6ö×öæVçBæ‚ Ğ¢6–æ6ÇVFR$vÖTg&ÖWv÷&²õÆ–W$6öçG&öÆÆW"æ‚ Ğ¢6–æ6ÇVFR$–çWD7F–öâæ‚ Ğ¢6–æ6ÇVFR$–çWDÖ–æt6öçFW‡Bæ‚ Ğ¢6–æ6ÇVFR$Ö÷F–öä6öçG&öÆÆW$6ö×öæVçBæ‚ Ğ¢6–æ6ÇVFR$æf–vF–öå7—7FVÒæ‚ Ğ¢6–æ6ÇVFR%‡—6–74Væv–æRõ‡—6–74†æFÆT6ö×öæVçBæ‚ Ğ Ğ¦æÖW76PĞ§°Ğ¢6öç7FW‡"fÆöBvÆµ7VVBÒcæc°Ğ¢6öç7FW‡"fÆöB7&–çE7VVBÒ3Cæc°Ğ§ĞĞ Ğ¤æW‡W5e$6†&7FW#£¤æW‡W5e$6†&7FW"‚Ğ§°Ğ¢&–Ö'”7F÷%F–6²æ$6äWfW%F–6²ÒG'VS°Ğ¢%&WÆ–6FW2ÒG'VS°Ğ¢6WE&WÆ–6FTÖ÷fVÖVçB‡G'VR“°Ğ¢6WDæWEWFFTg&WVVæ7’ƒ3æb“°Ğ¢6WDÖ–äæWEWFFTg&WVVæ7’ƒRæb“°Ğ¢vWD67VÆT6ö×öæVçB‚’Óä–æ—D67VÆU6—¦Rƒ3BæbÂƒ‚æb“°Ğ¢%W6T6öçG&öÆÆW%&÷FF–öå–rÒfÇ6S°Ğ¢vWD6†&7FW$Ö÷fVÖVçB‚’Óæ$÷&–VçE&÷FF–öåFôÖ÷fVÖVçBÒfÇ6S°Ğ¢vWD6†&7FW$Ö÷fVÖVçB‚’ÓäÖ…vÆµ7VVBÒvÆµ7VVC°Ğ¢vWD6†&7FW$Ö÷fVÖVçB‚’ÓäÖ…vÆµ7VVD7&÷V6†VBÒæc°Ğ¢vWD6†&7FW$Ö÷fVÖVçB‚’ÓävWDædvVçE&÷W'F–W5&Vb‚’æ$6ä7&÷V6‚ÒG'VS°Ğ¢e$÷&–v–âÒ7&VFTFVfVÇE7V&ö&¦V7CÅU66VæT6ö×öæVçCâ…DU…B‚%e$÷&–v–â"’“°Ğ¢e$÷&–v–âÓå6WGWGF6†ÖVçB„vWD67VÆT6ö×öæVçB‚’“°Ğ¢e$÷&–v–âÓå6WE&VÆF—fTÆö6F–öâ„efV7F÷"ƒÃÂÓƒ‚æb’“°Ğ¢„ÔBÒ7&VFTFVfVÇE7V&ö&¦V7CÅT6ÖW&6ö×öæVçCâ…DU…B‚$„ÔB"’“°Ğ¢„ÔBÓå6WGWGF6†ÖVçB…e$÷&–v–â“°Ğ¢„ÔBÓæ$Æö6µFô†ÖBÒG'VS°Ğ¢„ÔBÓæ%W6Uvä6öçG&öÅ&÷FF–öâÒfÇ6S°Ğ¢ÆVgD†æBÒ7&VFTFVfVÇE7V&ö&¦V7CÅTÖ÷F–öä6öçG&öÆÆW$6ö×öæVçCâ…DU…B‚$ÆVgD†æB"’“°Ğ¢ÆVgD†æBÓå6WGWGF6†ÖVçB…e$÷&–v–â“°Ğ¢ÆVgD†æBÓå6WEG&6¶–ætÖ÷F–öå6÷W&6R„dæÖR…DU…B‚$ÆVgB"’’“°Ğ¢&–v‡D†æBÒ7&VFTFVfVÇE7V&ö&¦V7CÅTÖ÷F–öä6öçG&öÆÆW$6ö×öæVçCâ…DU…B‚%&–v‡D†æB"’“°Ğ¢&–v‡D†æBÓå6WGWGF6†ÖVçB…e$÷&–v–â“°Ğ¢&–v‡D†æBÓå6WEG&6¶–ætÖ÷F–öå6÷W&6R„dæÖR…DU…B‚%&–v‡B"’’“°Ğ¢&–v‡D–ÒÒ7&VFTFVfVÇE7V&ö&¦V7CÅTÖ÷F–öä6öçG&öÆÆW$6ö×öæVçCâ…DU…B‚%&–v‡D–Ò"’“°Ğ¢&–v‡D–ÒÓå6WGWGF6†ÖVçB…e$÷&–v–â“°Ğ¢&–v‡D–ÒÓå6WEG&6¶–ætÖ÷F–öå6÷W&6R„dæÖR…DU…B‚%&–v‡D–Ò"’’“°Ğ¢7FF–26öç7G'V7F÷$†VÇW'3£¤dö&¦V7Df–æFW#ÅU7FF–4ÖW6ƒâ†æDÖW6‚…DU…B‚"ôVæv–æRô&6–56†W2ô7V&Rä7V&R"’“°Ğ¢7FF–26öç7G'V7F÷$†VÇW'3£¤dö&¦V7Df–æFW#ÅU7FF–4ÖW6ƒâÖ&¶W$ÖW6‚…DU…B‚"ôVæv–æRô&6–56†W2õ7†W&Rå7†W&R"’“°Ğ¢7FF–26öç7G'V7F÷$†VÇW'3£¤dö&¦V7Df–æFW#ÅU7FF–4ÖW6ƒâ&4ÖW6‚…DU…B‚"ôVæv–æRô&6–56†W2ô7–Æ–æFW"ä7–Æ–æFW""’“°Ğ¢WFò'V–ÆD†æBÒ·F†—2Âd†æDÖW6…Ò…TÖ÷F–öä6öçG&öÆÆW$6ö×öæVçB¢&VçBÂ6öç7BD4„"¢&Vf—‚ÀĞ¢D'&“ÅDö&¦V7EG#ÅU7FF–4ÖW6„6ö×öæVçCãâb'G2ÂfÆöB6–FRĞ¢°Ğ¢WFòFE'BÒ·F†—2Â&VçBÂd†æDÖW6‚Âe'G5Ò†6öç7Be7G&–ærbæÖRÂ6öç7BefV7F÷"bÆö6F–öâÀĞ¢6öç7BefV7F÷"b66ÆRĞ¢°Ğ¢WFò¢'BÒ7&VFTFVfVÇE7V&ö&¦V7CÅU7FF–4ÖW6„6ö×öæVçCâ‚¤æÖR“°Ğ¢'BÓå6WGWGF6†ÖVçB…&VçB“°Ğ¢'BÓå6WE7FF–4ÖW6‚„†æDÖW6‚äö&¦V7B“°Ğ¢'BÓå6WE&VÆF—fTÆö6F–öâ„Æö6F–öâ“°Ğ¢'BÓå6WE&VÆF—fU66ÆS4B…66ÆR“°Ğ¢'BÓå6WD6öÆÆ—6–öäVæ&ÆVB„T6öÆÆ—6–öäVæ&ÆVC£¤æô6öÆÆ—6–öâ“°Ğ¢'BÓå6WD67E6†F÷r†fÇ6R“°Ğ¢'G2äFB…'B“°Ğ¢Ó°Ğ¢FE'B„e7G&–ær…&Vf—‚’²DU…B‚%ÆÒ"’ÂefV7F÷"ƒBæbÂæbÂæb’ÂefV7F÷"‚ãbÂãsVbÂã#&b’“°Ğ¢f÷"†–çC3"f–ævW"Ò²f–ævW"ÂC²²´f–ævW"Ğ¢°Ğ¢6öç7BfÆöB’ÒƒãVbÒf–ævW"’¢ã#vc°Ğ¢FE'B„e7G&–æs£¥&–çFb…DU…B‚"W4f–ævW"VB"’Â&Vf—‚Âf–ævW"’ÂefV7F÷"ƒ"æbÂ’Âæb’ÀĞ¢efV7F÷"‚ãCVbÂãbÂã&b’“°Ğ¢ĞĞ¢FE'B„e7G&–ær…&Vf—‚’²DU…B‚%F‡VÖ""’ÂefV7F÷"ƒ2æbÂ6–FR¢ãcfbÂæb’ÀĞ¢efV7F÷"‚ã#VbÂãFbÂãFb’“°Ğ¢Ó°Ğ¢'V–ÆD†æB„ÆVgD†æBÂDU…B‚$ÆVgD†æB"’ÂÆVgD†æDÖW6†W2ÂÓæb“°Ğ¢'V–ÆD†æB…&–v‡D†æBÂDU…B‚%&–v‡D†æB"’Â&–v‡D†æDÖW6†W2Âæb“°Ğ¢f÷"†–çC3"6VvÖVçBÒ²6VvÖVçBÂc²²µ6VvÖVçBĞ¢°Ğ¢WFò¢&2Ò7&VFTFVfVÇE7V&ö&¦V7CÅU7FF–4ÖW6„6ö×öæVçCâ€Ğ¢¤e7G&–æs£¥&–çFb…DU…B‚%FVÆW÷'D&2VB"’Â6VvÖVçB’“°Ğ¢&2Óå6WGWGF6†ÖVçB…&–v‡D–Ò“°Ğ¢&2Óå6WE7FF–4ÖW6‚„&4ÖW6‚äö&¦V7B“°Ğ¢&2Óå6WD6öÆÆ—6–öäVæ&ÆVB„T6öÆÆ—6–öäVæ&ÆVC£¤æô6öÆÆ—6–öâ“°Ğ¢&2Óå6WD67E6†F÷r†fÇ6R“°Ğ¢&2Óå6WEf—6–&–Æ—G’†fÇ6R“°Ğ¢FVÆW÷'D&4ÖW6†W2äFB„&2“°Ğ¢ĞĞ¢FVÆW÷'DÆæF–ætÖ&¶W"Ò7&VFTFVfVÇE7V&ö&¦V7CÅU7FF–4ÖW6„6ö×öæVçCâ…DU…B‚%FVÆW÷'DÆæF–ætÖ&¶W""’“°Ğ¢FVÆW÷'DÆæF–ætÖ&¶W"Óå6WGWGF6†ÖVçB…&–v‡D–Ò“°Ğ¢FVÆW÷'DÆæF–ætÖ&¶W"Óå6WE7FF–4ÖW6‚„Ö&¶W$ÖW6‚äö&¦V7B“°Ğ¢FVÆW÷'DÆæF–ætÖ&¶W"Óå6WE&VÆF—fU66ÆS4B„efV7F÷"‚ã†b’“°Ğ¢FVÆW÷'DÆæF–ætÖ&¶W"Óå6WD6öÆÆ—6–öäVæ&ÆVB„T6öÆÆ—6–öäVæ&ÆVC£¤æô6öÆÆ—6–öâ“°Ğ¢FVÆW÷'DÆæF–ætÖ&¶W"Óå6WD67E6†F÷r†fÇ6R“°Ğ¢FVÆW÷'DÆæF–ætÖ&¶W"Óå6WEf—6–&–Æ—G’†fÇ6R“°Ğ¢&VÖ÷FT†VBÒ7&VFTFVfVÇE7V&ö&¦V7CÅU7FF–4ÖW6„6ö×öæVçCâ…DU…B‚%&VÖ÷FT†VB"’“°Ğ¢&VÖ÷FT†VBÓå6WGWGF6†ÖVçB„„ÔB“°Ğ¢&VÖ÷FT†VBÓå6WE7FF–4ÖW6‚„Ö&¶W$ÖW6‚äö&¦V7B“°Ğ¢&VÖ÷FT†VBÓå6WE&VÆF—fU66ÆS4B„efV7F÷"‚ã#"Âã‚Âã#B’“°Ğ¢&VÖ÷FT†VBÓå6WD6öÆÆ—6–öäVæ&ÆVB„T6öÆÆ—6–öäVæ&ÆVC£¤æô6öÆÆ—6–öâ“°Ğ¢&VÖ÷FT†VBÓå6WD÷væW$æõ6VR‡G'VR“°Ğ¢&VÖ÷FT†VBÓå6WD67E6†F÷r†fÇ6R“°Ğ¢ÖVçUFW‡BÒ7&VFTFVfVÇE7V&ö&¦V7CÅUFW‡E&VæFW$6ö×öæVçCâ…DU…B‚%e$ÖVçR"’“°Ğ¢ÖVçUFW‡BÓå6WGWGF6†ÖVçB…e$÷&–v–â“°Ğ¢ÖVçUFW‡BÓå6WD'6öÇWFR‡G'VRÇG'VRÆfÇ6R“°Ğ¢ÖVçUFW‡BÓå6WD†÷&—¦öçFÄÆ–væÖVçB„T…Dô6VçFW"“°Ğ¢ÖVçUFW‡BÓå6WEfW'F–6ÄÆ–væÖVçB„Ue%DõFW‡D6VçFW"“°Ğ¢ÖVçUFW‡BÓå6WEv÷&ÆE6—¦RƒBæb“°Ğ¢ÖVçUFW‡BÓå6WEFW‡E&VæFW$6öÆ÷"„d6öÆ÷"ƒƒÃ#CÃ#SR’“°Ğ¢ÖVçUFW‡BÓå6WD6öÆÆ—6–öäVæ&ÆVB„T6öÆÆ—6–öäVæ&ÆVC£¤æô6öÆÆ—6–öâ“°Ğ¢ÖVçUFW‡BÓå6WEf—6–&–Æ—G’†fÇ6R“°Ğ¢ÆVgD†æFÆRÒ7&VFTFVfVÇE7V&ö&¦V7CÅU‡—6–74†æFÆT6ö×öæVçCâ…DU…B‚$ÆVgD†æFÆR"’“°Ğ¢&–v‡D†æFÆRÒ7&VFTFVfVÇE7V&ö&¦V7CÅU‡—6–74†æFÆT6ö×öæVçCâ…DU…B‚%&–v‡D†æFÆR"’“°Ğ§ĞĞ§fö–BæW‡W5e$6†&7FW#£¥vä6Æ–VçE&W7F'B‚Ğ§°Ğ¢ÆöDFVfVÇD–çWD76WG2‚“°Ğ¢7WW#£¥vä6Æ–VçE&W7F'B‚“°Ğ¢ÆVgD†æBÓå6WD6ö×öæVçEF–6´Væ&ÆVB‡G'VR“°Ğ¢&–v‡D†æBÓå6WD6ö×öæVçEF–6´Væ&ÆVB‡G'VR“°Ğ¢&–v‡D–ÒÓå6WD6ö×öæVçEF–6´Væ&ÆVB‡G'VR“°Ğ¢%e%&WVW7FVBÒe'6S£¥&Ò„d6öÖÖæDÆ–æS£¤vWB‚’ÂDU…B‚'g""’Ğ¢bbe'6S£¥&Ò„d6öÖÖæDÆ–æS£¤vWB‚’ÂDU…B‚&æö†ÖB"’“°Ğ¢&Vg&W6……$6öçG&öÄÖöFR‚“°Ğ¢–b†WFò¢2Ò67CÄÆ–W$6öçG&öÆÆW#â„vWD6öçG&öÆÆW"‚’’Ğ¢–b†WFò¢7V"ÒTÆö6ÅÆ–W#£¤vWE7V'7—7FVÓÅTVæ†æ6VD–çWDÆö6ÅÆ–W%7V'7—7FVÓâ…2ÓävWDÆö6ÅÆ–W"‚’’Ğ¢–b„Ö–ær’²7V"Óå&VÖ÷fTÖ–æt6öçFW‡B„Ö–ær“²7V"ÓäFDÖ–æt6öçFW‡B„Ö–ærÂ“²ĞĞ§ĞĞ Ğ§fö–BæW‡W5e$6†&7FW#£¥&Vg&W6……$6öçG&öÄÖöFR‚Ğ§°Ğ¢6öç7B&ööÂ%W6U…"ÒtVæv–æRbbtVæv–æRÓå…%7—7FVÒä—5fÆ–B‚’bbvWEv÷&ÆB‚Ğ¢bbtVæv–æRÓå…%7—7FVÒÓävWE7—7FVÔæÖR‚’ÓÒdæÖR…DU…B‚$÷Vå…""’Ğ¢bbtVæv–æRÓå…%7—7FVÒÓä—4†VEG&6¶–ætÆÆ÷vVDf÷%v÷&ÆB‚¤vWEv÷&ÆB‚’Ğ¢bbtVæv–æRÓå7FW&Võ&VæFW&–ætFWf–6Rä—5fÆ–B‚Ğ¢bbtVæv–æRÓå7FW&Võ&VæFW&–ætFWf–6RÓä—57FW&VôVæ&ÆVB‚Ğ¢bbT†VDÖ÷VçFVDF—7Æ”gVæ7F–öäÆ–'&'“£¤—4†VDÖ÷VçFVDF—7Æ”6öææV7FVB‚Ğ¢bbT†VDÖ÷VçFVDF—7Æ”gVæ7F–öäÆ–'&'“£¤—4†VDÖ÷VçFVDF—7Æ”Væ&ÆVB‚“°Ğ¢6öç7B&ööÂ$æWtFW6·F÷6öçG&öÇ2Ò%e%&WVW7FVBbb%W6U…#°Ğ¢6öç7B&ööÂ$ÖöFT6†ævVBÒ%…$6öçG&öÄÖöFT–æ—F–Æ—¦V@Ğ¢ÇÂ$FW6·F÷6öçG&öÇ2Ò$æWtFW6·F÷6öçG&öÇ2ÇÂ%…$6öçG&öÄÖöFT7F—fRÒ%W6U…#°Ğ¢$FW6·F÷6öçG&öÇ2Ò$æWtFW6·F÷6öçG&öÇ3°Ğ¢–b†$ÖöFT6†ævVBĞ¢°Ğ¢„ÔBÓæ%W6Uvä6öçG&öÅ&÷FF–öâÒ$FW6·F÷6öçG&öÇ3°Ğ¢„ÔBÓå6WE&VÆF—fTÆö6F–öâ‚†%W6U…"ÇÂ%e%&WVW7FVBĞ¢òefV7F÷#£¥¦W&õfV7F÷"¢efV7F÷"ƒãÂãÂcã’“°Ğ¢ÆVgD†æBÓå6WEf—6–&–Æ—G’†%W6U…"ÂG'VR“°Ğ¢&–v‡D†æBÓå6WEf—6–&–Æ—G’†%W6U…"ÂG'VR“°Ğ¢&–v‡D–ÒÓå6WEf—6–&–Æ—G’†%W6U…"ÂG'VR“°Ğ¢–b†%W6U…"Ğ¢T†VDÖ÷VçFVDF—7Æ”gVæ7F–öäÆ–'&'“£¥6WEG&6¶–æt÷&–v–â„T„ÔEG&6¶–æt÷&–v–ã£¤Æö6ÄfÆö÷"“°Ğ¢%…$6öçG&öÄÖöFT–æ—F–Æ—¦VBÒG'VS°Ğ¢%…$6öçG&öÄÖöFT7F—fRÒ%W6U…#°Ğ¢ĞĞ¢–b†$ÖöFT6†ævVBĞ¢°Ğ¢TUôÄôr„ÆöuFV×ÂF—7Æ’ÂDU…B‚$äU…U5õ…%ô4ôåE$ôÅôÔôDRW2"’ÀĞ¢%W6U…"òDU…B‚$÷Vå…"7FW&Vò7F—fR"Ğ¢¢%e%&WVW7FVBòDU…B‚%e"&WVW7FVC²v—F–ærf÷"÷Vå…"†VG6WBæB7FW&Vò"Ğ¢¢DU…B‚&FW6·F÷"’“°Ğ¢ĞĞ§ĞĞ Ğ¦&ööÂæW‡W5e$6†&7FW#£¤—5e%7F'GWVæF–ær‚’6öç7@Ğ§°Ğ¢&WGW&â%e%&WVW7FVBbb$FW6·F÷6öçG&öÇ2ÓÒfÇ6PĞ¢bb„tVæv–æRbbtVæv–æRÓå…%7—7FVÒä—5fÆ–B‚Ğ¢bbtVæv–æRÓå…%7—7FVÒÓävWE7—7FVÔæÖR‚’ÓÒdæÖR…DU…B‚$÷Vå…""’Ğ¢bbtVæv–æRÓå7FW&Võ&VæFW&–ætFWf–6Rä—5fÆ–B‚Ğ¢bbtVæv–æRÓå7FW&Võ&VæFW&–ætFWf–6RÓä—57FW&VôVæ&ÆVB‚Ğ¢bbT†VDÖ÷VçFVDF—7Æ”gVæ7F–öäÆ–'&'“£¤—4†VDÖ÷VçFVDF—7Æ”6öææV7FVB‚Ğ¢bbT†VDÖ÷VçFVDF—7Æ”gVæ7F–öäÆ–'&'“£¤—4†VDÖ÷VçFVDF—7Æ”Væ&ÆVB‚’“°Ğ§ĞĞ§fö–BæW‡W5e$6†&7FW#£¥Vå÷76W76VB‚Ğ§°Ğ¢–b†WFò¢2Ò67CÄÆ–W$6öçG&öÆÆW#â„vWD6öçG&öÆÆW"‚’’Ğ¢–b†WFò¢7V"ÒTÆö6ÅÆ–W#£¤vWE7V'7—7FVÓÅTVæ†æ6VD–çWDÆö6ÅÆ–W%7V'7—7FVÓâ…2ÓävWDÆö6ÅÆ–W"‚’’Ğ¢–b„Ö–ær’7V"Óå&VÖ÷fTÖ–æt6öçFW‡B„Ö–ær“°Ğ¢Ç”w&—‡G'VRÆfÇ6R“²Ç”w&—†fÇ6RÆfÇ6R“²&W6WEGW&â‚“°Ğ¢7F÷FW6·F÷7&–çB‚“°Ğ¢$FW6·F÷†öÆF–ærÒfÇ6S°Ğ¢$Æö6ÄÆVgDw&—Ò$Æö6Å&–v‡Dw&—ÒfÇ6S°Ğ¢7WW#£¥Vå÷76W76VB‚“°Ğ§ĞĞ§fö–BæW‡W5e$6†&7FW#£¤VæEÆ’†6öç7BTVæEÆ•&V6öã£¥G—R&V6öâĞ§°Ğ¢Ç”w&—‡G'VRÆfÇ6R“²Ç”w&—†fÇ6RÆfÇ6R“°Ğ¢7WW#£¤VæEÆ’…&V6öâ“°Ğ§ĞĞ§fö–BæW‡W5e$6†&7FW#£¤ÆöDFVfVÇD–çWD76WG2‚Ğ§°Ğ¢–b‚Ö–ær’Ö–ærÒÆöDö&¦V7CÅT–çWDÖ–æt6öçFW‡Câ†çVÆÇG"ÅDU…B‚"ôvÖRôæW‡W5e"ô–çWBô”Ô5ôæW‡W5e"ä”Ô5ôæW‡W5e""’“°Ğ¢–b‚Ö÷fTf÷'v&D7F–öâ’Ö÷fTf÷'v&D7F–öâÒÆöDö&¦V7CÅT–çWD7F–öãâ†çVÆÇG"ÅDU…B‚"ôvÖRôæW‡W5e"ô–çWBô”ôÖ÷fTf÷'v&Bä”ôÖ÷fTf÷'v&B"’“°Ğ¢–b‚Ö÷fU&–v‡D7F–öâ’Ö÷fU&–v‡D7F–öâÒÆöDö&¦V7CÅT–çWD7F–öãâ†çVÆÇG"ÅDU…B‚"ôvÖRôæW‡W5e"ô–çWBô”ôÖ÷fU&–v‡Bä”ôÖ÷fU&–v‡B"’“°Ğ¢–b‚GW&ä7F–öâ’GW&ä7F–öâÒÆöDö&¦V7CÅT–çWD7F–öãâ†çVÆÇG"ÅDU…B‚"ôvÖRôæW‡W5e"ô–çWBô”õGW&âä”õGW&â"’“°Ğ¢–b‚ÆVgDw&—7F–öâ’ÆVgDw&—7F–öâÒÆöDö&¦V7CÅT–çWD7F–öãâ†çVÆÇG"ÅDU…B‚"ôvÖRôæW‡W5e"ô–çWBô”ôÆVgDw&—ä”ôÆVgDw&—"’“°Ğ¢–b‚&–v‡Dw&—7F–öâ’&–v‡Dw&—7F–öâÒÆöDö&¦V7CÅT–çWD7F–öãâ†çVÆÇG"ÅDU…B‚"ôvÖRôæW‡W5e"ô–çWBô”õ&–v‡Dw&—ä”õ&–v‡Dw&—"’“°Ğ¢–b‚FVÆW÷'D7F–öâ’FVÆW÷'D7F–öâÒÆöDö&¦V7CÅT–çWD7F–öãâ†çVÆÇG"ÅDU…B‚"ôvÖRôæW‡W5e"ô–çWBô”õFVÆW÷'Bä”õFVÆW÷'B"’“°Ğ¢–b‚ÖVçT7F–öâ’ÖVçT7F–öâÒÆöDö&¦V7CÅT–çWD7F–öãâ†çVÆÇG"ÅDU…B‚"ôvÖRôæW‡W5e"ô–çWBô”ôÖVçRä”ôÖVçR"’“°Ğ¢–b‚Ö–ær’TUôÄôr„ÆöuFV×Åv&æ–ærÅDU…B‚$äU…U2e#¢'Vâ67&—G2÷6WGW÷g%÷FW7Bç’&Vf÷&RFW7F–ærâ"’“°Ğ§ĞĞ§fö–BæW‡W5e$6†&7FW#£¥6WGWÆ–W$–çWD6ö×öæVçB…T–çWD6ö×öæVçB¢–çWBĞ§°Ğ¢7WW#£¥6WGWÆ–W$–çWD6ö×öæVçB„–çWB“°Ğ¢ÆöDFVfVÇD–çWD76WG2‚“°Ğ¢WFò¢RÒ67CÅTVæ†æ6VD–çWD6ö×öæVçCâ„–çWB“°Ğ¢–b‚R’²TUôÄôr„ÆöuFV×ÂW'&÷"ÂDU…B‚$äU…U2e#¢Væ†æ6VB–çWBÖ—76–ær"’“²&WGW&ã²ĞĞ¢–b„Ö÷fTf÷'v&D7F–öâ’RÓä&–æD7F–öâ„Ö÷fTf÷'v&D7F–öâÂUG&–vvW$WfVçC£¥G&–vvW&VBÂF†—2ÂdæW‡W5e$6†&7FW#£¤Ö÷fTf÷'v&B“°Ğ¢–b„Ö÷fU&–v‡D7F–öâ’RÓä&–æD7F–öâ„Ö÷fU&–v‡D7F–öâÂUG&–vvW$WfVçC£¥G&–vvW&VBÂF†—2ÂdæW‡W5e$6†&7FW#£¤Ö÷fU&–v‡B“°Ğ¢–b…GW&ä7F–öâĞ¢°Ğ¢RÓä&–æD7F–öâ…GW&ä7F–öâÂUG&–vvW$WfVçC£¥G&–vvW&VBÂF†—2ÂdæW‡W5e$6†&7FW#£¥6æGW&â“°Ğ¢RÓä&–æD7F–öâ…GW&ä7F–öâÂUG&–vvW$WfVçC£¤6ö×ÆWFVBÂF†—2ÂdæW‡W5e$6†&7FW#£¥&W6WEGW&â“°Ğ¢RÓä&–æD7F–öâ…GW&ä7F–öâÂUG&–vvW$WfVçC£¤6æ6VÆVBÂF†—2ÂdæW‡W5e$6†&7FW#£¥&W6WEGW&â“°Ğ¢ĞĞ¢–b„ÆVgDw&—7F–öâĞ¢°Ğ¢RÓä&–æD7F–öâ„ÆVgDw&—7F–öâÂUG&–vvW$WfVçC£¥G&–vvW&VBÂF†—2ÂdæW‡W5e$6†&7FW#£¤w&—ÆVgB“°Ğ¢RÓä&–æD7F–öâ„ÆVgDw&—7F–öâÂUG&–vvW$WfVçC£¤6ö×ÆWFVBÂF†—2ÂdæW‡W5e$6†&7FW#£¥&VÆV6TÆVgB“°Ğ¢RÓä&–æD7F–öâ„ÆVgDw&—7F–öâÂUG&–vvW$WfVçC£¤6æ6VÆVBÂF†—2ÂdæW‡W5e$6†&7FW#£¥&VÆV6TÆVgB“°Ğ¢ĞĞ¢–b…&–v‡Dw&—7F–öâĞ¢°Ğ¢RÓä&–æD7F–öâ…&–v‡Dw&—7F–öâÂUG&–vvW$WfVçC£¥G&–vvW&VBÂF†—2ÂdæW‡W5e$6†&7FW#£¤w&—&–v‡B“°Ğ¢RÓä&–æD7F–öâ…&–v‡Dw&—7F–öâÂUG&–vvW$WfVçC£¤6ö×ÆWFVBÂF†—2ÂdæW‡W5e$6†&7FW#£¥&VÆV6U&–v‡B“°Ğ¢RÓä&–æD7F–öâ…&–v‡Dw&—7F–öâÂUG&–vvW$WfVçC£¤6æ6VÆVBÂF†—2ÂdæW‡W5e$6†&7FW#£¥&VÆV6U&–v‡B“°Ğ¢ĞĞ¢–b„ÖVçT7F–öâ’RÓä&–æD7F–öâ„ÖVçT7F–öâÄUG&–vvW$WfVçC£¥7F'FVBÇF†—2ÂdæW‡W5e$6†&7FW#£¥FövvÆTÖVçR“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¤ÒÄ”Uõ&W76VBÇF†—2ÂdæW‡W5e$6†&7FW#£¥FövvÆTÖVçR“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¥WÄ”Uõ&W76VBÇF†—2ÂdæW‡W5e$6†&7FW#£¤ÖVçU&Wf–÷W2“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¤F÷vâÄ”Uõ&W76VBÇF†—2ÂdæW‡W5e$6†&7FW#£¤ÖVçTæW‡B“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¤VçFW"Ä”Uõ&W76VBÇF†—2ÂdæW‡W5e$6†&7FW#£¤ÖVçT6öæf—&Ò“°Ğ¢–çWBÓä&–æD†—2…DU…B‚$æW‡W5vÆ´f÷'v&B"’ÂF†—2ÂdæW‡W5e$6†&7FW#£¥vÆ´f÷'v&B“°Ğ¢–çWBÓä&–æD†—2…DU…B‚$æW‡W5vÆµ&–v‡B"’ÂF†—2ÂdæW‡W5e$6†&7FW#£¥vÆµ&–v‡B“°Ğ¢–çWBÓä&–æD†—2…DU…B‚$æW‡W4Æööµ–r"’ÂF†—2ÂdæW‡W5e$6†&7FW#£¤Æööµ–r“°Ğ¢–çWBÓä&–æD†—2…DU…B‚$æW‡W4Æööµ—F6‚"’ÂF†—2ÂdæW‡W5e$6†&7FW#£¤Æööµ—F6‚“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¤ÆVgDÖ÷W6T'WGFöâÂ”Uõ&W76VBÂF†—2ÂdæW‡W5e$6†&7FW#£¥&W74FW6·F÷w&"“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¤ÆVgDÖ÷W6T'WGFöâÂ”Uõ&VÆV6VBÂF†—2ÂdæW‡W5e$6†&7FW#£¥&VÆV6TFW6·F÷w&"“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¤ÆVgE6†–gBÂ”Uõ&W76VBÂF†—2ÂdæW‡W5e$6†&7FW#£¥7F'DFW6·F÷7&–çB“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¤ÆVgE6†–gBÂ”Uõ&VÆV6VBÂF†—2ÂdæW‡W5e$6†&7FW#£¥7F÷FW6·F÷7&–çB“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¥76T&"Â”Uõ&W76VBÂF†—2ÂdæW‡W5e$6†&7FW#£¥7F'DFW6·F÷§V×“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¥76T&"Â”Uõ&VÆV6VBÂF†—2ÂdæW‡W5e$6†&7FW#£¥7F÷§V×–ær“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¤ÆVgD6öçG&öÂÂ”Uõ&W76VBÂF†—2ÂdæW‡W5e$6†&7FW#£¥7F'DFW6·F÷7&÷V6‚“°Ğ¢–çWBÓä&–æD¶W’„T¶W—3£¤ÆVgD6öçG&öÂÂ”Uõ&VÆV6VBÂF†—2ÂdæW‡W5e$6†&7FW#£¥7F÷FW6·F÷7&÷V6‚“°Ğ¢–b…FVÆW÷'D7F–öâĞ¢°Ğ¢RÓä&–æD7F–öâ…FVÆW÷'D7F–öâÂUG&–vvW$WfVçC£¥7F'FVBÂF†—2ÂdæW‡W5e$6†&7FW#£¤&Vv–åFVÆW÷'D–Ò“°Ğ¢RÓä&–æD7F–öâ…FVÆW÷'D7F–öâÂUG&–vvW$WfVçC£¤6ö×ÆWFVBÂF†—2ÂdæW‡W5e$6†&7FW#£¥G'•FVÆW÷'B“°Ğ¢RÓä&–æD7F–öâ…FVÆW÷'D?4÷›h‘éì¶»§q«^u]]ÉˆTËO”™\İ[Ê
+NÃBˆ›Üˆ
+[ÌˆOLÒO“X]“Z[ŠK‹“[J
+JNÊÊÒJCBˆÃBˆ”İš[™ÈÜİ˜[YOT–ÒWK”Ù\ÜÚ[Û‹“İÛš[™Õ\Ù\“˜[YK“Y
+
+NÃBˆÜİ˜[YK”™\XÙR[›[™JV
+—ˆŠKV
+ˆŠJNÃBˆÜİ˜[YK”™\XÙR[›[™JV
+—ˆŠKV
+ˆŠJNÃBˆÛÛœİ[ÌˆØÛÜ™OTËOØ[™Y]TØÛÜ™J–ÒWJNÃBˆÛÛœİ”İš[™ÈX™[TØÛÜ™OÕV
+œØÛÜ™HÈŠN‘”İš[™Î”š[ŠV
+‰YÌLŠKØÛÜ™JNÃBˆ][\ËY
+”İš[™Î”š[ŠV
+‰\È	Y\È	\ÈŠK
+’Üİ˜[YK–ÒWK”[™Ò[“\Ë
+“X™[
+JNÃBˆCBˆ›Üˆ
+[ÌˆOLÒO][\Ë“[J
+NÊÊÒJCBˆ^
+ÏJOOSY[R[™^ÕV
+ˆŠN•V
+ˆŠJJÒ][\ÖÒWJÕV
+—ˆŠNÃBˆ^
+ÏUV
+—”İXÚÈ›Ú]ˆÚÚ^HˆÒÈˆˆ™\›Y\ˆŠNÃBˆY[U^O”Ù]^
+•^‘œ›ÛTİš[™Ê^
+JNÃBŸCB›ÚYS™^\Õ”Ú\˜Xİ\ÛÛ™š\›SY[J
+CBÃBˆYˆ
+•\İÙ[\“Ü[ŠCBˆÃBˆİÚ]Ú
+Y[R[™^
+CBˆÃBˆØ\ÙHˆ•\İÙ[\“Ü[Y˜[ÙNÈY[R[™^NÈ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆØ\ÙHNˆZ[\İ™\Ü
 
-namespace
-{
-    constexpr float WalkSpeed = 160.f;
-    constexpr float SprintSpeed = 340.f;
-}
+NÈ\İ™\Üİ]\ÏUV
+”˜\ÜXİX[\ğêKˆ\˜Ûİ\™^ˆİ]\È\ÈYÙ\È]˜[\YÙKˆŠNÈ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆØ\ÙHˆ\İ™\ÜØÜ›ÛÙ™œÙ]Q“X]“X^
+\İ™\ÜØÜ›ÛÙ™œÙ]NL
+NÈ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆØ\ÙHÎˆ\İ™\ÜØÜ›ÛÙ™œÙ]Q“X]“Z[Š“X]“X^
+\İ™\Ü^“[Š
+KLJK\İ™\ÜØÜ›ÛÙ™œÙ]
+ÎL
+NÈ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆØ\ÙHˆ[›Û[Z^™U\İ™\ÜHX[›Û[Z^™U\İ™\ÜÈZ[\İ™\Ü
 
-ANexusVRCharacter::ANexusVRCharacter()
-{
-    PrimaryActorTick.bCanEverTick = true;
-    bReplicates = true;
-    SetReplicateMovement(true);
-    SetNetUpdateFrequency(30.f);
-    SetMinNetUpdateFrequency(15.f);
-    GetCapsuleComponent()->InitCapsuleSize(34.f, 88.f);
-    bUseControllerRotationYaw = false;
-    GetCharacterMovement()->bOrientRotationToMovement = false;
-    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
-    GetCharacterMovement()->MaxWalkSpeedCrouched = 100.f;
-    GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
-    VROrigin = CreateDefaultSubobject<USceneComponent>(TEXT("VROrigin"));
-    VROrigin->SetupAttachment(GetCapsuleComponent());
-    VROrigin->SetRelativeLocation(FVector(0,0,-88.f));
-    HMD = CreateDefaultSubobject<UCameraComponent>(TEXT("HMD"));
-    HMD->SetupAttachment(VROrigin);
-    HMD->bLockToHmd = true;
-    HMD->bUsePawnControlRotation = false;
-    LeftHand = CreateDefaultSubobject<UMotionControllerComponent>(TEXT("LeftHand"));
-    LeftHand->SetupAttachment(VROrigin);
-    LeftHand->SetTrackingMotionSource(FName(TEXT("Left")));
-    RightHand = CreateDefaultSubobject<UMotionControllerComponent>(TEXT("RightHand"));
-    RightHand->SetupAttachment(VROrigin);
-    RightHand->SetTrackingMotionSource(FName(TEXT("Right")));
-    RightAim = CreateDefaultSubobject<UMotionControllerComponent>(TEXT("RightAim"));
-    RightAim->SetupAttachment(VROrigin);
-    RightAim->SetTrackingMotionSource(FName(TEXT("RightAim")));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> HandMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> MarkerMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> ArcMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-    auto BuildHand = [this, &HandMesh](UMotionControllerComponent* Parent, const TCHAR* Prefix,
-        TArray<TObjectPtr<UStaticMeshComponent>>& Parts, float Side)
-    {
-        auto AddPart = [this, Parent, &HandMesh, &Parts](const FString& Name, const FVector& Location,
-            const FVector& Scale)
-        {
-            auto* Part = CreateDefaultSubobject<UStaticMeshComponent>(*Name);
-            Part->SetupAttachment(Parent);
-            Part->SetStaticMesh(HandMesh.Object);
-            Part->SetRelativeLocation(Location);
-            Part->SetRelativeScale3D(Scale);
-            Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Part->SetCastShadow(false);
-            Parts.Add(Part);
-        };
-        AddPart(FString(Prefix) + TEXT("Palm"), FVector(4.f, 0.f, 0.f), FVector(.10f, .075f, .022f));
-        for (int32 Finger = 0; Finger < 4; ++Finger)
-        {
-            const float Y = (1.5f - Finger) * .027f;
-            AddPart(FString::Printf(TEXT("%sFinger%d"), Prefix, Finger), FVector(12.f, Y, 0.f),
-                FVector(.045f, .011f, .012f));
-        }
-        AddPart(FString(Prefix) + TEXT("Thumb"), FVector(3.f, Side * .066f, 0.f),
-            FVector(.025f, .014f, .014f));
-    };
-    BuildHand(LeftHand, TEXT("LeftHand"), LeftHandMeshes, -1.f);
-    BuildHand(RightHand, TEXT("RightHand"), RightHandMeshes, 1.f);
-    for (int32 Segment = 0; Segment < 16; ++Segment)
-    {
-        auto* Arc = CreateDefaultSubobject<UStaticMeshComponent>(
-            *FString::Printf(TEXT("TeleportArc%d"), Segment));
-        Arc->SetupAttachment(RightAim);
-        Arc->SetStaticMesh(ArcMesh.Object);
-        Arc->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Arc->SetCastShadow(false);
-        Arc->SetVisibility(false);
-        TeleportArcMeshes.Add(Arc);
-    }
-    TeleportLandingMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TeleportLandingMarker"));
-    TeleportLandingMarker->SetupAttachment(RightAim);
-    TeleportLandingMarker->SetStaticMesh(MarkerMesh.Object);
-    TeleportLandingMarker->SetRelativeScale3D(FVector(.18f));
-    TeleportLandingMarker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    TeleportLandingMarker->SetCastShadow(false);
-    TeleportLandingMarker->SetVisibility(false);
-    RemoteHead = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RemoteHead"));
-    RemoteHead->SetupAttachment(HMD);
-    RemoteHead->SetStaticMesh(MarkerMesh.Object);
-    RemoteHead->SetRelativeScale3D(FVector(.22,.18,.24));
-    RemoteHead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    RemoteHead->SetOwnerNoSee(true);
-    RemoteHead->SetCastShadow(false);
-    MenuText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("VRMenu"));
-    MenuText->SetupAttachment(VROrigin);
-    MenuText->SetAbsolute(true,true,false);
-    MenuText->SetHorizontalAlignment(EHTA_Center);
-    MenuText->SetVerticalAlignment(EVRTA_TextCenter);
-    MenuText->SetWorldSize(4.f);
-    MenuText->SetTextRenderColor(FColor(180,240,255));
-    MenuText->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    MenuText->SetVisibility(false);
-    LeftHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("LeftHandle"));
-    RightHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("RightHandle"));
-}
-void ANexusVRCharacter::PawnClientRestart()
-{
-    LoadDefaultInputAssets();
-    Super::PawnClientRestart();
-    LeftHand->SetComponentTickEnabled(true);
-    RightHand->SetComponentTickEnabled(true);
-    RightAim->SetComponentTickEnabled(true);
-    const bool bUseXR = GEngine && GEngine->XRSystem.IsValid() && GetWorld()
-        && GEngine->XRSystem->IsHeadTrackingAllowedForWorld(*GetWorld())
-        && UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled();
-    bDesktopControls = !bUseXR;
-    HMD->bUsePawnControlRotation = bDesktopControls;
-    LeftHand->SetVisibility(bUseXR, true);
-    RightHand->SetVisibility(bUseXR, true);
-    HMD->SetRelativeLocation(bUseXR ? FVector::ZeroVector : FVector(0.0, 0.0, 160.0));
-    if (bUseXR)
-        UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::LocalFloor);
-    if (auto* PC = Cast<APlayerController>(GetController()))
-        if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
-            if (Mapping) { Sub->RemoveMappingContext(Mapping); Sub->AddMappingContext(Mapping, 0); }
-}
-void ANexusVRCharacter::UnPossessed()
-{
-    if (auto* PC = Cast<APlayerController>(GetController()))
-        if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
-            if (Mapping) Sub->RemoveMappingContext(Mapping);
-    ApplyGrip(true,false); ApplyGrip(false,false); ResetTurn();
-    StopDesktopSprint();
-    bDesktopHolding = false;
-    bLocalLeftGrip = bLocalRightGrip = false;
-    Super::UnPossessed();
-}
-void ANexusVRCharacter::EndPlay(const EEndPlayReason::Type Reason)
-{
-    ApplyGrip(true,false); ApplyGrip(false,false);
-    Super::EndPlay(Reason);
-}
-void ANexusVRCharacter::LoadDefaultInputAssets()
-{
-    if (!Mapping) Mapping = LoadObject<UInputMappingContext>(nullptr,TEXT("/Game/NexusVR/Input/IMC_NexusVR.IMC_NexusVR"));
-    if (!MoveForwardAction) MoveForwardAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_MoveForward.IA_MoveForward"));
-    if (!MoveRightAction) MoveRightAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_MoveRight.IA_MoveRight"));
-    if (!TurnAction) TurnAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_Turn.IA_Turn"));
-    if (!LeftGripAction) LeftGripAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_LeftGrip.IA_LeftGrip"));
-    if (!RightGripAction) RightGripAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_RightGrip.IA_RightGrip"));
-    if (!TeleportAction) TeleportAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_Teleport.IA_Teleport"));
-    if (!MenuAction) MenuAction = LoadObject<UInputAction>(nullptr,TEXT("/Game/NexusVR/Input/IA_Menu.IA_Menu"));
-    if (!Mapping) UE_LOG(LogTemp,Warning,TEXT("NEXUS VR: run Scripts/setup_vr_test.py before testing."));
-}
-void ANexusVRCharacter::SetupPlayerInputComponent(UInputComponent* Input)
-{
-    Super::SetupPlayerInputComponent(Input);
-    LoadDefaultInputAssets();
-    auto* E = Cast<UEnhancedInputComponent>(Input);
-    if (!E) { UE_LOG(LogTemp, Error, TEXT("NEXUS VR: Enhanced Input missing")); return; }
-    if (MoveForwardAction) E->BindAction(MoveForwardAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::MoveForward);
-    if (MoveRightAction) E->BindAction(MoveRightAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::MoveRight);
-    if (TurnAction)
-    {
-        E->BindAction(TurnAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::SnapTurn);
-        E->BindAction(TurnAction, ETriggerEvent::Completed, this, &ANexusVRCharacter::ResetTurn);
-        E->BindAction(TurnAction, ETriggerEvent::Canceled, this, &ANexusVRCharacter::ResetTurn);
-    }
-    if (LeftGripAction)
-    {
-        E->BindAction(LeftGripAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::GripLeft);
-        E->BindAction(LeftGripAction, ETriggerEvent::Completed, this, &ANexusVRCharacter::ReleaseLeft);
-        E->BindAction(LeftGripAction, ETriggerEvent::Canceled, this, &ANexusVRCharacter::ReleaseLeft);
-    }
-    if (RightGripAction)
-    {
-        E->BindAction(RightGripAction, ETriggerEvent::Triggered, this, &ANexusVRCharacter::GripRight);
-        E->BindAction(RightGripAction, ETriggerEvent::Completed, this, &ANexusVRCharacter::ReleaseRight);
-        E->BindAction(RightGripAction, ETriggerEvent::Canceled, this, &ANexusVRCharacter::ReleaseRight);
-    }
-    if (MenuAction) E->BindAction(MenuAction,ETriggerEvent::Started,this,&ANexusVRCharacter::ToggleMenu);
-    Input->BindKey(EKeys::M,IE_Pressed,this,&ANexusVRCharacter::ToggleMenu);
-    Input->BindKey(EKeys::Up,IE_Pressed,this,&ANexusVRCharacter::MenuPrevious);
-    Input->BindKey(EKeys::Down,IE_Pressed,this,&ANexusVRCharacter::MenuNext);
-    Input->BindKey(EKeys::Enter,IE_Pressed,this,&ANexusVRCharacter::MenuConfirm);
-    Input->BindAxis(TEXT("NexusWalkForward"), this, &ANexusVRCharacter::WalkForward);
-    Input->BindAxis(TEXT("NexusWalkRight"), this, &ANexusVRCharacter::WalkRight);
-    Input->BindAxis(TEXT("NexusLookYaw"), this, &ANexusVRCharacter::LookYaw);
-    Input->BindAxis(TEXT("NexusLookPitch"), this, &ANexusVRCharacter::LookPitch);
-    Input->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ANexusVRCharacter::PressDesktopGrab);
-    Input->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ANexusVRCharacter::ReleaseDesktopGrab);
-    Input->BindKey(EKeys::LeftShift, IE_Pressed, this, &ANexusVRCharacter::StartDesktopSprint);
-    Input->BindKey(EKeys::LeftShift, IE_Released, this, &ANexusVRCharacter::StopDesktopSprint);
-    Input->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ANexusVRCharacter::StartDesktopJump);
-    Input->BindKey(EKeys::SpaceBar, IE_Released, this, &ANexusVRCharacter::StopJumping);
-    Input->BindKey(EKeys::LeftControl, IE_Pressed, this, &ANexusVRCharacter::StartDesktopCrouch);
-    Input->BindKey(EKeys::LeftControl, IE_Released, this, &ANexusVRCharacter::StopDesktopCrouch);
-    if (TeleportAction)
-    {
-        E->BindAction(TeleportAction, ETriggerEvent::Started, this, &ANexusVRCharacter::BeginTeleportAim);
-        E->BindAction(TeleportAction, ETriggerEvent::Completed, this, &ANexusVRCharacter::TryTeleport);
-        E->BindAction(TeleportAction, ETriggerEvent::Canceled, this, &ANexusVRCharacter::EndTeleportAim);
-    }
-}
-void ANexusVRCharacter::MoveForward(const FInputActionValue& V)
-{
-    if (!bMenuOpen && bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
-}
-void ANexusVRCharacter::WalkForward(float Value)
-{
-    if (bDesktopControls && !bMenuOpen && Controller && !FMath::IsNearlyZero(Value))
-        AddMovementInput(FRotator(0.f, GetControlRotation().Yaw, 0.f).Vector(), FMath::Clamp(Value, -1.f, 1.f));
-}
-void ANexusVRCharacter::WalkRight(float Value)
-{
-    if (bDesktopControls && !bMenuOpen && Controller && !FMath::IsNearlyZero(Value))
-        AddMovementInput(FRotator(0.f, GetControlRotation().Yaw + 90.f, 0.f).Vector(), FMath::Clamp(Value, -1.f, 1.f));
-}
-void ANexusVRCharacter::LookYaw(float Value)
-{
-    if (bDesktopControls) AddControllerYawInput(Value);
-}
-void ANexusVRCharacter::LookPitch(float Value)
-{
-    if (bDesktopControls) AddControllerPitchInput(Value);
-}
-void ANexusVRCharacter::StartDesktopSprint()
-{
-    // A speed change needs movement prediction before enabling it for remote clients.
-    if (bDesktopControls && !bMenuOpen && GetNetMode() == NM_Standalone)
-        GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
-}
-void ANexusVRCharacter::StopDesktopSprint()
-{
-    if (bDesktopControls && GetNetMode() == NM_Standalone)
-        GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
-}
-void ANexusVRCharacter::StartDesktopJump()
-{
-    if (bDesktopControls && !bMenuOpen) Jump();
-}
-void ANexusVRCharacter::StartDesktopCrouch()
-{
-    if (bDesktopControls && !bMenuOpen) Crouch();
-}
-void ANexusVRCharacter::StopDesktopCrouch()
-{
-    if (bDesktopControls) UnCrouch();
-}
-void ANexusVRCharacter::MoveRight(const FInputActionValue& V)
-{
-    if (!bMenuOpen && bSmoothMovement && FMath::Abs(V.Get<float>()) > .2f) AddMovementInput(FRotator(0,HMD->GetComponentRotation().Yaw+90.f,0).Vector(), FMath::Clamp(V.Get<float>(),-1.f,1.f));
-}
-void ANexusVRCharacter::ResetTurn() { bTurnLatched = false; }
-void ANexusVRCharacter::SnapTurn(const FInputActionValue& V)
-{
-    const float X = V.Get<float>();
-    if (FMath::Abs(X)<0.25f) { ResetTurn(); return; }
-    if (bTurnLatched || FMath::Abs(X)<0.7f) return;
-    bTurnLatched = true;
-    if (bMenuOpen) { MenuIndex=(MenuIndex+(X>0.f?1:-1)+MenuCount())%MenuCount(); RefreshMenu(); return; }
-    if (HasAuthority()) ApplySnap(FMath::Sign(X));
-    else ServerSnap(X > 0.f);
-}
-void ANexusVRCharacter::ApplySnap(float Sign)
-{
-    if (!HasAuthority() || (!IsLocallyControlled() && !HasFreshPose())) return;
-    const double Now = GetWorld()->GetTimeSeconds();
-    if (Now - LastTurnTime < .25) return;
-    LastTurnTime = Now;
-    const FVector Pivot = HMD->GetComponentLocation();
-    const FRotator Delta(0,Sign*SnapDegrees,0);
-    const FVector Offset = GetActorLocation()-Pivot;
-    FVector Destination = Pivot+Delta.RotateVector(Offset);
-    Destination.Z = GetActorLocation().Z;
-    FCollisionQueryParams Query(SCENE_QUERY_STAT(NexusSnap),false,this);
-    const auto* C = GetCapsuleComponent();
-    const FCollisionShape Shape = FCollisionShape::MakeCapsule(C->GetScaledCapsuleRadius(),C->GetScaledCapsuleHalfHeight());
-    FHitResult Hit;
-    if (GetWorld()->SweepSingleByChannel(Hit,GetActorLocation(),Destination,FQuat::Identity,ECC_Pawn,Shape,Query)) return;
-    SetActorLocationAndRotation(Destination, GetActorRotation()+Delta, false, nullptr, ETeleportType::TeleportPhysics);
-}
-void ANexusVRCharacter::TryTeleport()
-{
-    if (bMenuOpen) { ConfirmMenu(); EndTeleportAim(); return; }
-    EndTeleportAim();
-    if (!RightAim->IsTracked()) return;
-    if (HasAuthority()) ApplyTeleport();
-    else ServerTeleport();
-}
-void ANexusVRCharacter::BeginTeleportAim()
-{
-    if (bMenuOpen || bDesktopControls || !RightAim->IsTracked()) return;
-    bTeleportAiming = true;
-    UpdateTeleportPreview();
-}
-void ANexusVRCharacter::EndTeleportAim()
-{
-    bTeleportAiming = false;
-    bTeleportDestinationValid = false;
-    for (auto* Segment : TeleportArcMeshes) if (Segment) Segment->SetVisibility(false);
-    if (TeleportLandingMarker) TeleportLandingMarker->SetVisibility(false);
-}
-void ANexusVRCharacter::UpdateTeleportPreview()
-{
-    if (!bTeleportAiming || !RightAim->IsTracked()) { EndTeleportAim(); return; }
-    constexpr float StepSeconds = .045f;
-    constexpr float LaunchSpeed = 650.f;
-    constexpr float Gravity = 980.f;
-    const FVector Start = RightAim->GetComponentLocation();
-    const FVector Velocity = RightAim->GetForwardVector() * LaunchSpeed;
-    FVector Previous = Start;
-    FHitResult LandingHit;
-    bool bHit = false;
-    int32 VisibleSegments = 0;
-    FCollisionQueryParams Query(SCENE_QUERY_STAT(NexusTeleportPreview), false, this);
-    for (int32 Index = 1; Index <= TeleportArcMeshes.Num(); ++Index)
-    {
-        const float Time = StepSeconds * Index;
-        const FVector Point = Start + Velocity * Time + FVector(0.f, 0.f, -.5f * Gravity * Time * Time);
-        FHitResult Hit;
-        if (GetWorld()->LineTraceSingleByChannel(Hit, Previous, Point, ECC_Visibility, Query))
-        {
-            LandingHit = Hit;
-            bHit = true;
-        }
-        if (VisibleSegments < TeleportArcMeshes.Num())
-        {
-            auto* Segment = TeleportArcMeshes[VisibleSegments++];
-            const FVector Delta = (bHit ? Hit.ImpactPoint : Point) - Previous;
-            Segment->SetWorldLocation((Previous + (bHit ? Hit.ImpactPoint : Point)) * .5f);
-            Segment->SetWorldRotation(FQuat::FindBetweenNormals(FVector::UpVector, Delta.GetSafeNormal()).Rotator());
-            Segment->SetWorldScale3D(FVector(.018f, .018f, Delta.Size() / 100.f));
-            Segment->SetVisibility(true);
-        }
-        Previous = bHit ? Hit.ImpactPoint : Point;
-        if (bHit) break;
-    }
-    for (int32 Index = VisibleSegments; Index < TeleportArcMeshes.Num(); ++Index)
-        TeleportArcMeshes[Index]->SetVisibility(false);
-    auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-    FNavLocation NavPoint;
-    const bool bOnNav = bHit && Nav && Nav->ProjectPointToNavigation(
-        LandingHit.ImpactPoint, NavPoint, FVector(35.f, 35.f, 80.f));
-    const bool bTaggedTestFloor = bHit && LandingHit.GetComponent() &&
-        LandingHit.GetComponent()->ComponentHasTag(TEXT("NexusTestFloor"));
-    bTeleportDestinationValid = bHit && LandingHit.ImpactNormal.Z >= .7f && (bOnNav || bTaggedTestFloor);
-    if (TeleportLandingMarker)
-    {
-        TeleportLandingMarker->SetWorldLocation(bOnNav ? NavPoint.Location : LandingHit.ImpactPoint);
-        TeleportLandingMarker->SetVisibility(bTeleportDestinationValid);
-    }
-}
-void ANexusVRCharacter::ApplyTeleport()
-{
-    if (!HasAuthority() || !HandTracked(RightAim)) return;
-    const double Now = GetWorld()->GetTimeSeconds();
-    if (Now - LastTeleportTime < .5) return;
-    LastTeleportTime = Now;
-    FHitResult Hit;
-    FCollisionQueryParams Query(SCENE_QUERY_STAT(NexusTeleport),false,this);
-    if (!GetWorld()->LineTraceSingleByChannel(Hit,RightAim->GetComponentLocation(),RightAim->GetComponentLocation()+RightAim->GetForwardVector()*TeleportRange,ECC_Visibility,Query)) return;
-    if (Hit.ImpactNormal.Z < 0.7f) return;
-    auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-    FNavLocation Point;
-    const bool bOnNav = Nav && Nav->ProjectPointToNavigation(Hit.ImpactPoint,Point,FVector(35,35,80));
-    if (!bOnNav)
-    {
-        // Only the explicitly tagged, flat test floor can bypass the navmesh.
-        if (!Hit.GetComponent() || !Hit.GetComponent()->ComponentHasTag(TEXT("NexusTestFloor"))) return;
-        Point.Location = Hit.ImpactPoint;
-    }
-    FVector HeadOffset = HMD->GetComponentLocation()-GetActorLocation(); HeadOffset.Z=0;
-    const auto* C = GetCapsuleComponent();
-    FVector Destination = Point.Location-HeadOffset+FVector(0,0,C->GetScaledCapsuleHalfHeight()+2.f);
-    const FCollisionShape Shape = FCollisionShape::MakeCapsule(C->GetScaledCapsuleRadius(),C->GetScaledCapsuleHalfHeight());
-    if (GetWorld()->OverlapBlockingTestByChannel(Destination,FQuat::Identity,ECC_Pawn,Shape,Query)) return;
-    // Prototype: do not teleport while carrying physics objects.
-    if (LeftHandle->GetGrabbedComponent() || RightHandle->GetGrabbedComponent()) return;
-    if (TeleportTo(Destination,GetActorRotation())) GetCharacterMovement()->StopMovementImmediately();
-}
-void ANexusVRCharacter::TryGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle, UPhysicsHandleComponent* Other)
-{
-    if (!HasAuthority() || !HandTracked(Hand) || Handle->GetGrabbedComponent()) return;
-    const FVector Pos=Hand->GetComponentLocation();
-    TArray<FOverlapResult> Hits;
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(NexusGrab),false,this);
-    FCollisionObjectQueryParams Objects(ECC_PhysicsBody);
-    GetWorld()->OverlapMultiByObjectType(Hits,Pos,FQuat::Identity,Objects,FCollisionShape::MakeSphere(GrabRadius),Params);
-    UPrimitiveComponent* Best=nullptr;
-    float BestDist=MAX_flt;
-    for (const auto& Hit : Hits)
-    {
-        auto* P=Hit.GetComponent();
-        if (P==Other->GetGrabbedComponent() || !CanGrab(P)) continue;
-        FHitResult Obstruction;
-        FCollisionQueryParams ReachQuery(SCENE_QUERY_STAT(NexusReach),false,this);
-        ReachQuery.AddIgnoredActor(P->GetOwner());
-        if (GetWorld()->LineTraceSingleByChannel(Obstruction,HMD->GetComponentLocation(),Pos,ECC_Visibility,ReachQuery)) continue;
-        const float Dist=FVector::DistSquared(P->GetComponentLocation(),Pos);
-        if (Dist<BestDist) { Best=P; BestDist=Dist; }
-    }
-    if (Best) Handle->GrabComponentAtLocationWithRotation(Best,NAME_None,Pos,Hand->GetComponentRotation());
-}
-bool ANexusVRCharacter::CanGrab(const UPrimitiveComponent* Component) const
-{
-    if (!IsValid(Component) || !Component->IsSimulatingPhysics() || Component->GetMass() > 25.f
-        || (!Component->ComponentHasTag(TEXT("NexusGrabbable"))
-            && !Component->ComponentHasTag(TEXT("NexusInteractableDoor")))) return false;
-    for (TActorIterator<ANexusVRCharacter> It(GetWorld()); It; ++It)
-    {
-        if (It->LeftHandle->GetGrabbedComponent() == Component || It->RightHandle->GetGrabbedComponent() == Component)
-            return false;
-    }
-    return true;
-}
-void ANexusVRCharacter::PressDesktopGrab()
-{
-    if (!bDesktopControls || bMenuOpen) return;
-    if (HasAuthority()) ApplyDesktopGrab(true);
-    else ServerDesktopGrab(true);
-}
-void ANexusVRCharacter::ReleaseDesktopGrab()
-{
-    if (!bDesktopControls) return;
-    if (HasAuthority()) ApplyDesktopGrab(false);
-    else ServerDesktopGrab(false);
-}
-void ANexusVRCharacter::ServerDesktopGrab_Implementation(bool bPressed)
-{
-    ApplyDesktopGrab(bPressed);
-}
-void ANexusVRCharacter::ApplyDesktopGrab(bool bPressed)
-{
-    if (!bPressed)
-    {
-        if (bDesktopHolding) RightHandle->ReleaseComponent();
-        bDesktopHolding = false;
-        return;
-    }
-    if (RightHandle->GetGrabbedComponent()
-        || (IsLocallyControlled() ? !bDesktopControls
-            : !HasFreshPose() || NetPose.bLeftTracked || NetPose.bRightTracked || NetPose.bAimTracked))
-        return;
-    const double Now = GetWorld()->GetTimeSeconds();
-    if (Now - LastDesktopGrab < .15) return;
-    LastDesktopGrab = Now;
+NÈ\İ™\ÜØÜ›ÛÙ™œÙ]LÃBˆ\İ™\Üİ]\ÏX[›Û[Z^™U\İ™\ÜÕV
+[›Û[Z\Ø][ÛˆXİ]°êYKˆŠN•V
+][[ÛˆˆH˜\Ü]]ÛÛ[š\ˆ\ÈÛ›°êY\ÈY[YšX[\ËˆŠNÃBˆ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆØ\ÙHNˆ^Ü\İ™\Ü
+YJNÈ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆØ\ÙHˆ^Ü\İ™\Ü
+˜[ÙJNÈ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆØ\ÙHÎˆ”]›Ü›T›ØÙ\ÜÎ“][˜ÚT“
+V
+šÎ‹ËÙÚ]X‹˜ÛÛKÜ[\LMKÓ‘VTËU”‹Ú\ÜİY\ËÛ™]ËØÚÛÜÙHŠK[‹[ŠNÃBˆ\İ™\Üİ]\ÏUV
+‘›Ü›][Z\™Hİ]™\[œÈH˜]šYØ]]\‹ˆ]Xİ[™HÛ›°êYH¸ &XH0ê]0êH[›ŞpêYKˆŠNÈ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆØ\ÙHˆ^Ü\İ™\Ü
+YJNÈ^Ü\İ™\Ü
+˜[ÙJNÈ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆØ\ÙHNƒBˆYˆ
+]]ÊˆÒOQÙ]Ø[YR[œİ[˜ÙJ
+JCBˆYˆ
+]]Êˆ™\ÜÏQÒKO‘Ù]İXœŞ\İ[OS™^\ĞYÔ™\ÜİXœŞ\İ[OŠ
+JCBˆÃBˆÛÛœİ›ÛÛ‘[˜X›OHT™\ÜËO’\Ğ]]ÛX]XÕ\ØYÛÛœÙ[
 
-    const FVector Origin = HMD->GetComponentLocation();
-    const FRotator Rotation = IsLocallyControlled() ? GetControlRotation() : HMD->GetComponentRotation();
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(NexusDesktopGrab), false, this);
-    FHitResult Hit;
-    if (!GetWorld()->LineTraceSingleByChannel(Hit, Origin, Origin + Rotation.Vector() * 300.f, ECC_Visibility, Params)
-        || !CanGrab(Hit.GetComponent())) return;
+NÃBˆ™\ÜËO”Ù]]]ÛX]XÕ\ØYÛÛœÙ[
+‘[˜X›JNÃBˆ\İ™\Üİ]\ÏX‘[˜X›CBˆÈV
+ÛÛœÙ[[Y[[œ™YÚ\İ°êKˆ\È˜\ÜÈ[›Û[Z\ğê\È]]™[0ê™HX›pê\È[œÈ\È\ÜİY\ÈÚ]X‹ˆ[™Ú[È™\]Z\ËˆŠCBˆˆV
+•˜[œÛZ\ÜÚ[Ûˆ]]ÛX]\]YH0ê\ØXİ]°êYKˆHš[HØØ[H\İÛÛœÙ\°êYKˆŠNÃBˆCBˆ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆY˜][ˆ™]\›ÃBˆCBˆCBˆ]]ÊˆÒOQÙ]Ø[YR[œİ[˜ÙJ
+NÃBˆ]]ÊˆÏQÒOÑÒKO‘Ù]İXœŞ\İ[OS™^\ÔÙ\ÜÚ[Û”İXœŞ\İ[OŠ
+N›[ÃBˆYˆ
+Y[R[™^OLÊHÈÙÙÛSY[J
+NÈ™]\›ÈCBˆYˆ
+TÈËO’\Ğ\ŞJ
+JH™]\›ÃBˆİÚ]Ú
+Y[R[™^
+CBˆÃBˆØ\ÙHˆËO”ÛÛÊ
+NÈœ™XZÎÃBˆØ\ÙHNˆËO’Üİ
 
-    DesktopHoldDistance = FMath::Max(Hit.Distance, 45.f);
-    RightHandle->GrabComponentAtLocationWithRotation(Hit.GetComponent(), Hit.BoneName, Hit.ImpactPoint, Rotation);
-    bDesktopHolding = RightHandle->GetGrabbedComponent() != nullptr;
-}
-void ANexusVRCharacter::UpdateDesktopGrab()
-{
-    auto* Component = RightHandle->GetGrabbedComponent();
-    if (!IsValid(Component) || (!IsLocallyControlled() && !HasFreshPose()))
-    {
-        ApplyDesktopGrab(false);
-        return;
-    }
-    const FVector Origin = HMD->GetComponentLocation();
-    const FRotator Rotation = IsLocallyControlled() ? GetControlRotation() : HMD->GetComponentRotation();
-    const FVector Direction = Rotation.Vector();
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(NexusDesktopHold), false, this);
-    Params.AddIgnoredActor(Component->GetOwner());
-    FHitResult Hit;
-    float Distance = DesktopHoldDistance;
-    if (GetWorld()->SweepSingleByChannel(Hit, Origin, Origin + Direction * Distance,
-        FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(10.f), Params))
-        Distance = FMath::Max(0.f, Hit.Distance);
-    RightHandle->SetTargetLocationAndRotation(Origin + Direction * Distance, Rotation);
-}
-void ANexusVRCharacter::UpdateGrab(UMotionControllerComponent* Hand, UPhysicsHandleComponent* Handle)
-{
-    if (!Handle->GetGrabbedComponent()) return;
-    if (!HandTracked(Hand)) { Handle->ReleaseComponent(); return; }
-    Handle->SetTargetLocationAndRotation(Hand->GetComponentLocation(),Hand->GetComponentRotation());
-}
-void ANexusVRCharacter::GripLeft(const FInputActionValue& V)
-{
-    const float Pressure = V.GetValueType()==EInputActionValueType::Boolean ? (V.Get<bool>()?1.f:0.f) : V.Get<float>();
-    if (Pressure >= .55f) SendGrip(true,true);
-    else if (Pressure < .35f) SendGrip(true,false);
-}
-void ANexusVRCharacter::GripRight(const FInputActionValue& V)
-{
-    const float Pressure = V.GetValueType()==EInputActionValueType::Boolean ? (V.Get<bool>()?1.f:0.f) : V.Get<float>();
-    if (Pressure >= .55f) SendGrip(false,true);
-    else if (Pressure < .35f) SendGrip(false,false);
-}
-void ANexusVRCharacter::ReleaseLeft(){SendGrip(true,false);}
-void ANexusVRCharacter::ReleaseRight(){SendGrip(false,false);}
-void ANexusVRCharacter::SendGrip(bool bLeft, bool bPressed)
-{
-    if (bMenuOpen && bPressed) return;
-    bool& bPrevious = bLeft ? bLocalLeftGrip : bLocalRightGrip;
-    if (bPrevious == bPressed) return;
-    bPrevious = bPressed;
-    SetHandGripVisual(bLeft, bPressed);
-    if (HasAuthority()) ApplyGrip(bLeft,bPressed);
-    else ServerGrip(bLeft,bPressed);
-}
-void ANexusVRCharacter::SetHandGripVisual(bool bLeft, bool bGripping)
-{
-    auto& Parts = bLeft ? LeftHandMeshes : RightHandMeshes;
-    for (int32 Index = 1; Index <= 4 && Parts.IsValidIndex(Index); ++Index)
-    {
-        Parts[Index]->SetRelativeLocation(FVector(bGripping ? 5.f : 12.f,
-            (1.5f - (Index - 1)) * .027f, bGripping ? -2.f : 0.f));
-        Parts[Index]->SetRelativeRotation(FRotator(bGripping ? 38.f : 0.f, 0.f, 0.f));
-    }
-}
-void ANexusVRCharacter::ApplyGrip(bool bLeft, bool bPressed)
-{
-    if (!HasAuthority()) return;
-    auto* Handle = bLeft ? LeftHandle.Get() : RightHandle.Get();
-    if (!bPressed) { Handle->ReleaseComponent(); return; }
-    const double Now = GetWorld()->GetTimeSeconds();
-    double& Last = LastGripPress[bLeft ? 0 : 1];
-    if (Now-Last < .15) return;
-    Last = Now;
-    TryGrab(bLeft ? LeftHand.Get() : RightHand.Get(),Handle,bLeft ? RightHandle.Get() : LeftHandle.Get());
-}
-void ANexusVRCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
-{
-    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME_CONDITION(ANexusVRCharacter, NetPose, COND_SkipOwner);
-}
-FNexusTrackedPose ANexusVRCharacter::CapturePose() const
-{
-    FNexusTrackedPose P;
-    P.Head=HMD->GetRelativeLocation(); P.HeadRot=HMD->GetRelativeRotation();
-    P.Left=LeftHand->GetRelativeLocation(); P.LeftRot=LeftHand->GetRelativeRotation();
-    P.Right=RightHand->GetRelativeLocation(); P.RightRot=RightHand->GetRelativeRotation();
-    P.Aim=RightAim->GetRelativeLocation(); P.AimRot=RightAim->GetRelativeRotation();
-    P.bLeftTracked=LeftHand->IsTracked(); P.bRightTracked=RightHand->IsTracked(); P.bAimTracked=RightAim->IsTracked();
-    P.bLeftGripping=bLocalLeftGrip; P.bRightGripping=bLocalRightGrip;
-    return P;
-}
-bool ANexusVRCharacter::AcceptPose(const FNexusTrackedPose& P)
-{
-    const double Now = GetWorld()->GetTimeSeconds();
-    if (Now-LastPoseTime < .025) return false;
-    auto Valid = [](const FVector& V,const FRotator& R) {
-        return !V.ContainsNaN() && !R.ContainsNaN() && V.SizeSquared() <= FMath::Square(350.f) && V.Z >= -50.f && V.Z <= 300.f;
-    };
-    if (!Valid(P.Head,P.HeadRot) || !Valid(P.Left,P.LeftRot) || !Valid(P.Right,P.RightRot) || !Valid(P.Aim,P.AimRot)) return false;
-    if ((P.bLeftTracked && FVector::DistSquared(P.Head,P.Left)>FMath::Square(160.f)) ||
-        (P.bRightTracked && FVector::DistSquared(P.Head,P.Right)>FMath::Square(160.f)) ||
-        (P.bAimTracked && (!P.bRightTracked || FVector::DistSquared(P.Right,P.Aim)>FMath::Square(50.f)))) return false;
-    NetPose=P; LastPoseTime=Now;
-    return true;
-}
-bool ANexusVRCharacter::HasFreshPose() const
-{
-    return GetWorld() && GetWorld()->GetTimeSeconds()-LastPoseTime < .5;
-}
-bool ANexusVRCharacter::HandTracked(const UMotionControllerComponent* Hand) const
-{
-    if (IsLocallyControlled()) return Hand->IsTracked();
-    if (!HasFreshPose()) return false;
-    return Hand==LeftHand.Get() ? NetPose.bLeftTracked :
-        (Hand==RightHand.Get() ? NetPose.bRightTracked : NetPose.bAimTracked);
-}
-void ANexusVRCharacter::DisplayRemotePose(float Delta)
-{
-    const float Alpha = HasAuthority() ? 1.f : 1.f-FMath::Exp(-18.f*Delta);
-    auto Apply = [Alpha](USceneComponent* C,const FVector& P,const FRotator& R) {
-        C->SetRelativeLocationAndRotation(FMath::Lerp(C->GetRelativeLocation(),P,Alpha),
-            FQuat::Slerp(C->GetRelativeRotation().Quaternion(),R.Quaternion(),Alpha).GetNormalized());
-    };
-    Apply(HMD,NetPose.Head,NetPose.HeadRot);
-    Apply(LeftHand,NetPose.Left,NetPose.LeftRot);
-    Apply(RightHand,NetPose.Right,NetPose.RightRot);
-    Apply(RightAim,NetPose.Aim,NetPose.AimRot);
-    LeftHand->SetVisibility(NetPose.bLeftTracked,true);
-    RightHand->SetVisibility(NetPose.bRightTracked,true);
-    SetHandGripVisual(true,NetPose.bLeftGripping);
-    SetHandGripVisual(false,NetPose.bRightGripping);
-}
-void ANexusVRCharacter::ServerPose_Implementation(const FNexusTrackedPose& P)
-{
-    if (AcceptPose(P)) DisplayRemotePose(0.f);
-}
-void ANexusVRCharacter::ServerSnap_Implementation(bool bRight){ApplySnap(bRight?1.f:-1.f);}
-void ANexusVRCharacter::ServerTeleport_Implementation(){ApplyTeleport();}
-void ANexusVRCharacter::ServerGrip_Implementation(bool bLeft,bool bPressed){ApplyGrip(bLeft,bPressed);}
-void ANexusVRCharacter::Tick(float Delta)
-{
-    Super::Tick(Delta);
-    if (IsLocallyControlled())
-    {
-        if (auto* GI=GetGameInstance())
-            if (auto* Reports=GI->GetSubsystem<UNexusBugReportSubsystem>())
-                Reports->RecordFrame(Delta,UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled(),
-                    LeftHand && LeftHand->IsTracked(),RightHand && RightHand->IsTracked(),bLocalLeftGrip,bLocalRightGrip);
-        if (bTeleportAiming) UpdateTeleportPreview();
-        if (auto* GI=GetGameInstance())
-            if (auto* S=GI->GetSubsystem<UNexusSessionSubsystem>()) { S->SampleLocalFrame(); S->RestoreHostPosition(this); }
-        if (bMenuOpen)
-        {
-            MenuRefresh += Delta;
-            if (MenuRefresh >= .25f) { MenuRefresh=0.f; RefreshMenu(); }
-        }
-        PoseAccumulator += Delta;
-        if (PoseAccumulator >= .05f)
-        {
-            PoseAccumulator = 0.f;
-            const FNexusTrackedPose P = CapturePose();
-            if (HasAuthority()) AcceptPose(P);
-            else ServerPose(P);
-        }
-        if (!LeftHand->IsTracked()) SendGrip(true,false);
-        if (!RightHand->IsTracked()) SendGrip(false,false);
-    }
-    else
-    {
-        LeftHand->SetComponentTickEnabled(false);
-        RightHand->SetComponentTickEnabled(false);
-        RightAim->SetComponentTickEnabled(false);
-        DisplayRemotePose(Delta);
-    }
-    if (HasAuthority())
-    {
-        UpdateGrab(LeftHand,LeftHandle);
-        if (bDesktopHolding) UpdateDesktopGrab();
-        else UpdateGrab(RightHand,RightHandle);
-    }
-}
+NÈœ™XZÎÃBˆØ\ÙHˆËO‘š[™
 
-int32 ANexusVRCharacter::MenuCount() const
-{
-    if (bTestCenterOpen) return 10;
-    const auto* GI=GetGameInstance();
-    const auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
-    return 9+(S?FMath::Min(5,S->Results().Num()):0);
-}
-void ANexusVRCharacter::ToggleMenu()
-{
-    if (!IsLocallyControlled()) return;
-    bMenuOpen=!bMenuOpen;
-    MenuText->SetVisibility(bMenuOpen);
-    if (!bMenuOpen) { bTestCenterOpen=false; return; }
-    StopDesktopSprint();
-    StopDesktopCrouch();
-    ReleaseDesktopGrab();
-    SendGrip(true,false); SendGrip(false,false);
-    MenuIndex=0;
-    const FRotator Facing(0,HMD->GetComponentRotation().Yaw,0);
-    MenuText->SetWorldLocationAndRotation(HMD->GetComponentLocation()+Facing.Vector()*150.f,
-        FRotator(0,Facing.Yaw+180.f,0));
-    RefreshMenu();
-}
-void ANexusVRCharacter::RefreshMenu()
-{
-    if (bTestCenterOpen)
-    {
-        MenuIndex=FMath::Clamp(MenuIndex,0,MenuCount()-1);
-        const auto* GI=GetGameInstance();
-        const auto* Reports=GI?GI->GetSubsystem<UNexusBugReportSubsystem>():nullptr;
-        const TArray<FString> Items={
-            TEXT("RETOUR AU MENU"), TEXT("ACTUALISER LE RAPPORT"),
-            TEXT("APERÃ‡U : PAGE PRÃ‰CÃ‰DENTE"), TEXT("APERÃ‡U : PAGE SUIVANTE"),
-            bAnonymizeTestReport?TEXT("ANONYMISATION : OUI (changer)"):TEXT("ANONYMISATION : NON (changer)"),
-            TEXT("EXPORTER JSON"), TEXT("EXPORTER TXT"),
-            TEXT("OUVRIR LE FORMULAIRE GITHUB"), TEXT("EXPORTER JSON + TXT"),
-            Reports && Reports->HasAutomaticUploadConsent()?TEXT("TRANSMISSION AUTOMATIQUE : OUI (dÃ©sactiver)"):TEXT("TRANSMISSION AUTOMATIQUE : NON (consentir)")};
-        FString Text=TEXT("NEXUS VR | TEST CENTER\nEnvoi seulement aprÃ¨s consentement; les signalements reÃ§us crÃ©ent/commentent une issue GitHub publique.\n");
-        if (Reports) Text+=Reports->GetQueueStatus()+TEXT("\n\n");
-        if (TestReportText.IsEmpty()) BuildTestReport();
-        const int32 PageLength=1100;
-        TestReportScrollOffset=FMath::Clamp(TestReportScrollOffset,0,FMath::Max(0,TestReportText.Len()-1));
-        Text+=FString::Printf(TEXT("APERÃ‡U %d / %d\n"),TestReportScrollOffset/PageLength+1,
-            FMath::Max(1,FMath::DivideAndRoundUp(TestReportText.Len(),PageLength)));
-        Text+=TestReportText.Mid(TestReportScrollOffset,PageLength)+TEXT("\n\n");
-        if (!TestReportStatus.IsEmpty()) Text+=TestReportStatus+TEXT("\n\n");
-        for (int32 I=0;I<Items.Num();++I)
-            Text+=(I==MenuIndex?TEXT("> "):TEXT("  "))+Items[I]+TEXT("\n");
-        Text+=TEXT("\nStick droit : choix | A : OK | B : fermer");
-        MenuText->SetText(FText::FromString(Text));
-        return;
-    }
-    auto* GI=GetGameInstance();
-    auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
-    if (!S) return;
-    MenuIndex=FMath::Clamp(MenuIndex,0,MenuCount()-1);
-    FString Text=TEXT("NEXUS VR | MULTIJOUEUR\n");
-    if (const auto* PS=GetPlayerState())
-        Text+=FString::Printf(TEXT("%s | %.0f ms\n"),*PS->GetPlayerName(),PS->GetPingInMilliseconds());
-    Text+=S->LocalMetrics()+TEXT("\n");
-    if (bMigrationVolunteer) Text+=TEXT("VOLONTAIRE REPRISE : OUI\n");
-    Text+=S->GetStatus()+TEXT("\n\n");
-    TArray<FString> Items={TEXT("SOLO / QUITTER PARTIE"),TEXT("HEBERGER LAN"),TEXT("RECHERCHER LAN"),TEXT("FERMER MENU"),TEXT("REJOINDRE MEILLEUR HOTE"),TEXT("VOLONTAIRE POUR REPRISE"),TEXT("PREPARER TRANSFERT"),TEXT("REPRENDRE SAUVEGARDE"),TEXT("TEST CENTER / DIAGNOSTICS")};
-    const auto& R=S->Results();
-    for (int32 I=0;I<FMath::Min(5,R.Num());++I)
-    {
-        FString HostName=R[I].Session.OwningUserName.Left(24);
-        HostName.ReplaceInline(TEXT("\n"),TEXT(" "));
-        HostName.ReplaceInline(TEXT("\r"),TEXT(" "));
-        const int32 Score=S->CandidateScore(R[I]);
-        const FString Label=Score<0?TEXT("score ?"):FString::Printf(TEXT("%d/100"),Score);
-        Items.Add(FString::Printf(TEXT("%s | %d ms | %s"),*HostName,R[I].PingInMs,*Label));
-    }
-    for (int32 I=0;I<Items.Num();++I)
-        Text+=(I==MenuIndex?TEXT("> "):TEXT("  "))+Items[I]+TEXT("\n");
-    Text+=TEXT("\nStick droit : choix | A : OK | B : fermer");
-    MenuText->SetText(FText::FromString(Text));
-}
-void ANexusVRCharacter::ConfirmMenu()
-{
-    if (bTestCenterOpen)
-    {
-        switch (MenuIndex)
-        {
-            case 0: bTestCenterOpen=false; MenuIndex=8; RefreshMenu(); return;
-            case 1: BuildTestReport(); TestReportStatus=TEXT("Rapport actualisÃ©. Parcourez toutes les pages avant partage."); RefreshMenu(); return;
-            case 2: TestReportScrollOffset=FMath::Max(0,TestReportScrollOffset-900); RefreshMenu(); return;
-            case 3: TestReportScrollOffset=FMath::Min(FMath::Max(0,TestReportText.Len()-1),TestReportScrollOffset+900); RefreshMenu(); return;
-            case 4: bAnonymizeTestReport=!bAnonymizeTestReport; BuildTestReport(); TestReportScrollOffset=0;
-                TestReportStatus=bAnonymizeTestReport?TEXT("Anonymisation activÃ©e."):TEXT("Attention : le rapport peut contenir des donnÃ©es identifiantes.");
-                RefreshMenu(); return;
-            case 5: ExportTestReport(true); RefreshMenu(); return;
-            case 6: ExportTestReport(false); RefreshMenu(); return;
-            case 7: FPlatformProcess::LaunchURL(TEXT("https://github.com/philippe015/NEXUS-VR/issues/new/choose"),nullptr,nullptr);
-                TestReportStatus=TEXT("Formulaire ouvert dans le navigateur. Aucune donnÃ©e nâ€™a Ã©tÃ© envoyÃ©e."); RefreshMenu(); return;
-            case 8: ExportTestReport(true); ExportTestReport(false); RefreshMenu(); return;
-            case 9:
-                if (auto* GI=GetGameInstance())
-                    if (auto* Reports=GI->GetSubsystem<UNexusBugReportSubsystem>())
-                    {
-                        const bool bEnable=!Reports->HasAutomaticUploadConsent();
-                        Reports->SetAutomaticUploadConsent(bEnable);
-                        TestReportStatus=bEnable
-                            ? TEXT("Consentement enregistrÃ©. Les rapports anonymisÃ©s peuvent Ãªtre publiÃ©s dans les issues GitHub. Endpoint HTTPS requis.")
-                            : TEXT("Transmission automatique dÃ©sactivÃ©e. La file locale est conservÃ©e.");
-                    }
-                RefreshMenu(); return;
-            default: return;
-        }
-    }
-    auto* GI=GetGameInstance();
-    auto* S=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
-    if (MenuIndex==3) { ToggleMenu(); return; }
-    if (!S || S->IsBusy()) return;
-    switch (MenuIndex)
-    {
-        case 0: S->Solo(); break;
-        case 1: S->Host(); break;
-        case 2: S->Find(); break;
-        case 4: S->JoinBest(); break;
-        case 5: VolunteerForMigration(); break;
-        case 6: PrepareMigration(); break;
-        case 7: S->ResumeCheckpoint(); break;
-        case 8:
-            bTestCenterOpen=true; MenuIndex=0; BuildTestReport(); RefreshMenu(); return;
-        default: S->Join(MenuIndex-9); break;
-    }
-}
+NÈœ™XZÎÃBˆØ\ÙHˆËO’›Ú[™\İ
 
-void ANexusVRCharacter::MenuPrevious()
-{
-    if (!bDesktopControls || !bMenuOpen) return;
-    MenuIndex=(MenuIndex-1+MenuCount())%MenuCount();
-    RefreshMenu();
-}
-void ANexusVRCharacter::MenuNext()
-{
-    if (!bDesktopControls || !bMenuOpen) return;
-    MenuIndex=(MenuIndex+1)%MenuCount();
-    RefreshMenu();
-}
-void ANexusVRCharacter::MenuConfirm()
-{
-    if (bDesktopControls && bMenuOpen) ConfirmMenu();
-}
+NÈœ™XZÎÃBˆØ\ÙHNˆ›Û[Y\‘›Ü“ZYÜ˜][ÛŠ
+NÈœ™XZÎÃBˆØ\ÙHˆ™\\™SZYÜ˜][ÛŠ
+NÈœ™XZÎÃBˆØ\ÙHÎˆËO”™\İ[YPÚXÚÜÚ[
 
-void ANexusVRCharacter::BuildTestReport()
-{
-    TestReportScrollOffset=0;
-    const bool bXRAvailable=GEngine && GEngine->XRSystem.IsValid();
-    const FString Runtime=bXRAvailable?GEngine->XRSystem->GetSystemName().ToString():TEXT("Aucun systÃ¨me XR dÃ©clarÃ©");
-    const bool bHeadsetEnabled=UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled();
-    const FString PlatformName=ANSI_TO_TCHAR(FPlatformProperties::PlatformName());
-    const FPlatformMemoryStats Memory=FPlatformMemory::GetStats();
-    const float FrameMs=GetWorld() && GetWorld()->GetDeltaSeconds()>0.f
-        ? GetWorld()->GetDeltaSeconds()*1000.f : 0.f;
-    auto Anonymize=[this](FString Value)
-    {
-        if (!bAnonymizeTestReport) return Value;
-        const FString ProjectPath=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
-        if (!ProjectPath.IsEmpty()) Value.ReplaceInline(*ProjectPath,TEXT("<PROJET>"),ESearchCase::IgnoreCase);
-        const FString User=FPlatformProcess::UserName();
-        if (!User.IsEmpty()) Value.ReplaceInline(*User,TEXT("<UTILISATEUR>"),ESearchCase::IgnoreCase);
-        const FString Computer=FPlatformProcess::ComputerName();
-        if (!Computer.IsEmpty()) Value.ReplaceInline(*Computer,TEXT("<PC>"),ESearchCase::IgnoreCase);
-        return Value;
-    };
-    TArray<FString> RelevantLogLines;
-    FString RawLog;
-    const FString LogPath=FPaths::Combine(FPaths::ProjectLogDir(),FString(FApp::GetProjectName())+TEXT(".log"));
-    if (FFileHelper::LoadFileToString(RawLog,*LogPath))
-    {
-        TArray<FString> Lines;
-        RawLog.ParseIntoArrayLines(Lines);
-        for (int32 I=Lines.Num()-1;I>=0 && RelevantLogLines.Num()<16;--I)
-        {
-            const FString& Line=Lines[I];
-            if (Line.Contains(TEXT("Error:"),ESearchCase::IgnoreCase)
-                || Line.Contains(TEXT("Fatal error"),ESearchCase::IgnoreCase)
-                || Line.Contains(TEXT("LogD3D12RHI"),ESearchCase::IgnoreCase)
-                || Line.Contains(TEXT("LogOpenXR"),ESearchCase::IgnoreCase))
-                RelevantLogLines.Add(Anonymize(Line.Left(500)));
-        }
-        Algo::Reverse(RelevantLogLines);
-    }
-    if (RelevantLogLines.IsEmpty()) RelevantLogLines.Add(TEXT("Aucune erreur D3D12/OpenXR rÃ©cente trouvÃ©e dans le journal accessible."));
+NÈœ™XZÎÃBˆØ\ÙHƒBˆ•\İÙ[\“Ü[]YNÈY[R[™^LÈZ[\İ™\Ü
 
-    const auto* GI=GetGameInstance();
-    const auto* Sessions=GI?GI->GetSubsystem<UNexusSessionSubsystem>():nullptr;
-    const FString Map=GetWorld()?GetWorld()->GetMapName():TEXT("Indisponible");
-    const bool bLeftTracked=LeftHand && LeftHand->IsTracked();
-    const bool bRightTracked=RightHand && RightHand->IsTracked();
-    const bool bAimTracked=RightAim && RightAim->IsTracked();
-    const double FreeGiB=Memory.AvailablePhysical>0
-        ? static_cast<double>(Memory.AvailablePhysical)/1073741824.0 : -1.0;
+NÈ™Yœ™\ÚY[J
+NÈ™]\›ÃBˆY˜][ˆËO’›Ú[ŠY[R[™^NJNÈœ™XZÎÃBˆCBŸCBƒB›ÚYS™^\Õ”Ú\˜Xİ\“Y[T™]š[İ\Ê
+CBÃBˆYˆ
+X‘\ÚİÜÛÛ›ÛÈX“Y[SÜ[ŠH™]\›ÃBˆY[R[™^JY[R[™^LJÓY[PÛİ[
 
-    TSharedRef<FJsonObject> Report=MakeShared<FJsonObject>();
-    Report->SetStringField(TEXT("product"),TEXT("NEXUS VR Public Test Program"));
-    Report->SetStringField(TEXT("engine"),FEngineVersion::Current().ToString());
-    Report->SetStringField(TEXT("platform"),PlatformName);
-    Report->SetStringField(TEXT("map"),Map);
-    Report->SetStringField(TEXT("openxrRuntime"),Runtime);
-    Report->SetStringField(TEXT("openxrRuntimeNote"),TEXT("Nom du systÃ¨me XR Unreal; vÃ©rifier le runtime OpenXR actif dans les journaux et le panneau du runtime."));
-    Report->SetStringField(TEXT("sessionMetrics"),Sessions?Sessions->LocalMetrics():TEXT("Indisponible"));
-    Report->SetStringField(TEXT("cpuGpuFrameTimings"),TEXT("Non exposÃ©s par cette version du rapport; mesure sÃ©parÃ©e requise."));
-    Report->SetNumberField(TEXT("lastFrameMs"),FrameMs);
-    Report->SetNumberField(TEXT("instantFpsEstimate"),FrameMs>0.f?1000.f/FrameMs:0.f);
-    Report->SetNumberField(TEXT("availableRamGiB"),FreeGiB);
-    Report->SetBoolField(TEXT("headsetEnabled"),bHeadsetEnabled);
-    Report->SetBoolField(TEXT("leftControllerTracked"),bLeftTracked);
-    Report->SetBoolField(TEXT("rightControllerTracked"),bRightTracked);
-    Report->SetBoolField(TEXT("rightAimTracked"),bAimTracked);
-    Report->SetBoolField(TEXT("leftGripHeld"),bLocalLeftGrip);
-    Report->SetBoolField(TEXT("rightGripHeld"),bLocalRightGrip);
-    Report->SetBoolField(TEXT("leftObjectHeld"),LeftHandle && LeftHandle->GetGrabbedComponent()!=nullptr);
-    Report->SetBoolField(TEXT("rightObjectHeld"),RightHandle && RightHandle->GetGrabbedComponent()!=nullptr);
-    Report->SetBoolField(TEXT("anonymized"),bAnonymizeTestReport);
-    TArray<TSharedPtr<FJsonValue>> LogValues;
-    for (const FString& Line:RelevantLogLines) LogValues.Add(MakeShared<FJsonValueString>(Line));
-    Report->SetArrayField(TEXT("recentErrorsAndXRDiagnostics"),LogValues);
-    if (auto* BugReports=GI?GI->GetSubsystem<UNexusBugReportSubsystem>():nullptr)
-    {
-        TSharedPtr<FJsonObject> AutomaticReport;
-        const auto AutoReader=TJsonReaderFactory<>::Create(BugReports->BuildReportJson(TEXT("aperÃ§u TEST CENTER")));
-        if (FJsonSerializer::Deserialize(AutoReader,AutomaticReport) && AutomaticReport.IsValid())
-            Report->SetObjectField(TEXT("automaticDiagnostics"),AutomaticReport);
-        Report->SetStringField(TEXT("automaticReportQueue"),BugReports->GetQueueStatus());
-    }
-    auto Writer=TJsonWriterFactory<>::Create(&TestReportJson);
-    FJsonSerializer::Serialize(Report,Writer);
+JISY[PÛİ[
 
-    TestReportText=FString::Printf(
-        TEXT("Moteur: %s | Plateforme: %s | Carte: %s\nSystÃ¨me XR (Ã  recouper avec le runtime actif): %s | casque actif: %s\n" )
-        TEXT("ContrÃ´leurs: gauche=%s, droit=%s, visÃ©e=%s | saisie: gauche=%s, droite=%s\n" )
-        TEXT("Image courante: %.2f ms (estimation %.1f FPS; ce nâ€™est pas une mesure casque) | RAM libre: %.2f Gio | %s\n" )
-        TEXT("AnonymisÃ©: %s\nÃ‰vÃ©nements rÃ©cents:\n%s"),
-        *FEngineVersion::Current().ToString(),*PlatformName,*Map,*Runtime,
-        bHeadsetEnabled?TEXT("oui"):TEXT("non"),bLeftTracked?TEXT("suivi"):TEXT("non suivie"),
-        bRightTracked?TEXT("suivi"):TEXT("non suivie"),bAimTracked?TEXT("suivi"):TEXT("non suivie"),
-        bLocalLeftGrip?TEXT("oui"):TEXT("non"),bLocalRightGrip?TEXT("oui"):TEXT("non"),
-        FrameMs,FrameMs>0.f?1000.f/FrameMs:0.f,FreeGiB,* (Sessions?Sessions->LocalMetrics():TEXT("mÃ©triques indisponibles")),
-        bAnonymizeTestReport?TEXT("oui"):TEXT("NON â€” vÃ©rifier les chemins et noms avant partage"),*FString::Join(RelevantLogLines,TEXT("\n")));
-    if (auto* BugReports=GI?GI->GetSubsystem<UNexusBugReportSubsystem>():nullptr)
-        TestReportText+=TEXT("\n\n")+BugReports->BuildReportText(TEXT("aperÃ§u TEST CENTER"));
-}
+NÃBˆ™Yœ™\ÚY[J
+NÃBŸCB›ÚYS™^\Õ”Ú\˜Xİ\“Y[S™^
 
-bool ANexusVRCharacter::ExportTestReport(bool bJson)
-{
-    BuildTestReport();
-    const FString Directory=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("TestReports"));
-    if (!FPlatformFileManager::Get().GetPlatformFile().CreateDirectoryTree(*Directory))
-    { TestReportStatus=TEXT("Ã‰chec de crÃ©ation du dossier local de rapports."); return false; }
-    const FString Extension=bJson?TEXT("json"):TEXT("txt");
-    const FString Filename=FString::Printf(TEXT("NEXUS-VR-TestReport-%s.%s"),*FDateTime::UtcNow().ToString(TEXT("%Y%m%d-%H%M%S")),*Extension);
-    const FString Path=FPaths::Combine(Directory,Filename);
-    const FString& Contents=bJson?TestReportJson:TestReportText;
-    if (!FFileHelper::SaveStringToFile(Contents,*Path))
-    { TestReportStatus=TEXT("Ã‰chec dâ€™Ã©criture du rapport local."); return false; }
-    TestReportStatus=FString::Printf(TEXT("Rapport enregistrÃ© localement : %s"),*Filename);
-    return true;
-}
+CBÃBˆYˆ
+X‘\ÚİÜÛÛ›ÛÈX“Y[SÜ[ŠH™]\›ÃBˆY[R[™^JY[R[™^
+ÌJISY[PÛİ[
 
-void ANexusVRCharacter::VolunteerForMigration()
-{
-    auto* S=GetGameInstance()->GetSubsystem<UNexusSessionSubsystem>();
-    if (!S || GetNetMode()!=NM_Client) { if (S) S->ReportMigration(TEXT("Option reservee au client de la partie.")); return; }
-    if (bMigrationVolunteer)
-    {
-        bMigrationVolunteer=false; ServerVolunteer(false);
-        S->ReportMigration(TEXT("Volontariat annule.")); return;
-    }
-    if (!S->CanVolunteer()) { S->ReportMigration(TEXT("Mesures insuffisantes ou PC surcharge.")); return; }
-    bMigrationVolunteer=true;
-    ServerVolunteer(true);
-    S->ReportMigration(TEXT("Volontaire : attendre le point de reprise de l'hote."));
-}
-void ANexusVRCharacter::ServerVolunteer_Implementation(bool bReady)
-{
-    bRemoteVolunteer=bReady;
-    if (!bReady) PendingTransferId.Invalidate();
-}
-void ANexusVRCharacter::PrepareMigration()
-{
-    auto* S=GetGameInstance()->GetSubsystem<UNexusSessionSubsystem>();
-    if (!S) return;
-    if (!HasAuthority() || !IsLocallyControlled() || GetNetMode()!=NM_ListenServer)
-    { S->ReportMigration(TEXT("Seul l'hote peut preparer le transfert.")); return; }
-    ANexusVRCharacter* Successor=nullptr;
-    for (TActorIterator<ANexusVRCharacter> It(GetWorld()); It; ++It)
-    {
-        if (It->IsLocallyControlled() || !It->GetController() || !It->bRemoteVolunteer) continue;
-        if (Successor) { S->ReportMigration(TEXT("Prototype limite a un successeur.")); return; }
-        Successor=*It;
-    }
-    if (!Successor) { S->ReportMigration(TEXT("Aucun client volontaire.")); return; }
-    if (Successor->PendingTransferId.IsValid())
-    { S->ReportMigration(TEXT("Transfert deja envoye ; attendre confirmation.")); return; }
-    ApplyGrip(true,false); ApplyGrip(false,false);
-    Successor->ApplyGrip(true,false); Successor->ApplyGrip(false,false);
-    FNexusCheckpoint C;
-    C.TransferId=FGuid::NewGuid(); C.CreatedUtc=FDateTime::UtcNow();
-    C.SuccessorTransform=Successor->GetActorTransform();
-    for (TActorIterator<ANexusNetworkProp> It(GetWorld()); It; ++It)
-    {
-        if (C.Props.Num()>=3) { S->ReportMigration(TEXT("Scene hors perimetre de reprise.")); return; }
-        C.Props.Add(It->CaptureCheckpoint());
-    }
-    if (!C.IsValid()) { S->ReportMigration(TEXT("Scene invalide : replacer joueurs et objets dans l'arene.")); return; }
-    Successor->PendingTransferId=C.TransferId;
-    S->ReportMigration(TEXT("Point de reprise envoye ; ne pas quitter avant confirmation."));
-    Successor->ClientCheckpoint(C);
-}
-void ANexusVRCharacter::ClientCheckpoint_Implementation(const FNexusCheckpoint& C)
-{
-    auto* S=GetGameInstance()->GetSubsystem<UNexusSessionSubsystem>();
-    const bool bSaved=bMigrationVolunteer && S && S->CanVolunteer() && S->StoreCheckpoint(C);
-    ServerCheckpointAck(C.TransferId,bSaved);
-}
-void ANexusVRCharacter::ServerCheckpointAck_Implementation(FGuid Id,bool bSaved)
-{
-    if (!PendingTransferId.IsValid() || Id!=PendingTransferId) return;
-    PendingTransferId.Invalidate();
-    auto* S=GetGameInstance()->GetSubsystem<UNexusSessionSubsystem>();
-    if (S) S->ReportMigration(bSaved?
-        TEXT("Sauvegarde confirmee. Hote : quitter en solo puis confirmer arret au client."):
-        TEXT("Reprise refusee ou sauvegarde en echec. Partie conservee."));
-}
+NÃBˆ™Yœ™\ÚY[J
+NÃBŸCB›ÚYS™^\Õ”Ú\˜Xİ\“Y[PÛÛ™š\›J
+CBÃBˆYˆ
+‘\ÚİÜÛÛ›ÛÈ	‰ˆ“Y[SÜ[ŠHÛÛ™š\›SY[J
+NÃBŸCBƒB›ÚYS™^\Õ”Ú\˜Xİ\Z[\İ™\Ü
+
+CBÃBˆ\İ™\ÜØÜ›ÛÙ™œÙ]LÃBˆÛÛœİ›ÛÛ–]˜Z[X›OQÑ[™Ú[™H	‰ˆÑ[™Ú[™KO–”Ş\İ[K’\Õ˜[Y
+
+NÃBˆÛÛœİ”İš[™È[[YOX–]˜Z[X›OÑÑ[™Ú[™KO–”Ş\İ[KO‘Ù]Ş\İ[S˜[YJ
+K•Ôİš[™Ê
+N•V
+]Xİ[ˆŞ\İ0êYHˆ0êXÛ\°êHŠNÃBˆÛÛœİ›ÛÛ’XYÙ][˜X›YURXY[İ[Y\Ü^Q[˜İ[Û“Xœ˜\N’\ÒXY[İ[Y\Ü^Q[˜X›Y
+
+NÃBˆÛÛœİ”İš[™È]›Ü›S˜[YOPS”ÒWÕ×ÕÒTŠ”]›Ü›T›Ü\Y\Î”]›Ü›S˜[YJ
+JNÃBˆÛÛœİ”]›Ü›SY[[ÜTİ]ÈY[[ÜOQ”]›Ü›SY[[ÜN‘Ù]İ]Ê
+NÃBˆÛÛœİ›Ø]œ˜[YS\ÏQÙ]ÛÜ›
+
+H	‰ˆÙ]ÛÜ›
+
+KO‘Ù][TÙXÛÛ™Ê
+OŒ™ƒBˆÈÙ]ÛÜ›
+
+KO‘Ù][TÙXÛÛ™Ê
+JŒL™ˆˆ™ÃBˆ]]È[›Û[Z^™OVİ\×J”İš[™È˜[YJCBˆÃBˆYˆ
+X[›Û[Z^™U\İ™\Ü
+H™]\›ˆ˜[YNÃBˆÛÛœİ”İš[™È›Ú™Xİ]Q”]ÎÛÛ™\™[]]™T]Ñ[
+”]Î”›Ú™Xİ\Š
+JNÃBˆYˆ
+T›Ú™Xİ]’\Ñ[\J
+JH˜[YK”™\XÙR[›[™J
+”›Ú™Xİ]V
+“Ò‘UˆŠKTÙX\˜ÚØ\ÙN’YÛ›Ü™PØ\ÙJNÃBˆÛÛœİ”İš[™È\Ù\Q”]›Ü›T›ØÙ\ÜÎ•\Ù\“˜[YJ
+NÃBˆYˆ
+U\Ù\‹’\Ñ[\J
+JH˜[YK”™\XÙR[›[™J
+•\Ù\‹V
+USTĞUUTˆŠKTÙX\˜ÚØ\ÙN’YÛ›Ü™PØ\ÙJNÃBˆÛÛœİ”İš[™ÈÛÛ\]\Q”]›Ü›T›ØÙ\ÜÎÛÛ\]\“˜[YJ
+NÃBˆYˆ
+PÛÛ\]\‹’\Ñ[\J
+JH˜[YK”™\XÙR[›[™J
+ÛÛ\]\‹V
+ÏˆŠKTÙX\˜ÚØ\ÙN’YÛ›Ü™PØ\ÙJNÃBˆ™]\›ˆ˜[YNÃBˆNÃBˆ\œ˜^O”İš[™Ïˆ™[]˜[ÙÓ[™\ÎÃBˆ”İš[™È˜]ÓÙÎÃBˆÛÛœİ”İš[™ÈÙÔ]Q”]ÎÛÛXš[™J”]Î”›Ú™XİÙÑ\Š
+K”İš[™Ê\‘Ù]›Ú™Xİ˜[YJ
+JJÕV
+‹›ÙÈŠJNÃBˆYˆ
+‘š[R[\“ØYš[UÔİš[™Ê˜]ÓÙË
+“ÙÔ]
+JCBˆÃBˆ\œ˜^O”İš[™Ïˆ[™\ÎÃBˆ˜]ÓÙË”\œÙR[Ğ\œ˜^S[™\Ê[™\ÊNÃBˆ›Üˆ
+[ÌˆOS[™\Ë“[J
+KLNÒOL	‰ˆ™[]˜[ÙÓ[™\Ë“[J
+OMËKRJCBˆÃBˆÛÛœİ”İš[™Éˆ[™OS[™\ÖÒWNÃBˆYˆ
+[™KÛÛZ[œÊV
+‘\œ›ÜˆŠKTÙX\˜ÚØ\ÙN’YÛ›Ü™PØ\ÙJCBˆ[™KÛÛZ[œÊV
+‘˜][\œ›ÜˆŠKTÙX\˜ÚØ\ÙN’YÛ›Ü™PØ\ÙJCBˆ[™KÛÛZ[œÊV
+“ÙÑÑL”’HŠKTÙX\˜ÚØ\ÙN’YÛ›Ü™PØ\ÙJCBˆ[™KÛÛZ[œÊV
+“ÙÓÜ[–ˆŠKTÙX\˜ÚØ\ÙN’YÛ›Ü™PØ\ÙJJCBˆ™[]˜[ÙÓ[™\ËY
+[›Û[Z^™J[™K“Y
+L
+JJNÃBˆCBˆ[ÛÎ”™]™\œÙJ™[]˜[ÙÓ[™\ÊNÃBˆCBˆYˆ
+™[]˜[ÙÓ[™\Ë’\Ñ[\J
+JH™[]˜[ÙÓ[™\ËY
+V
+]Xİ[™H\œ™]\ˆÑL‹ÓÜ[–ˆ°êXÙ[H›İ]°êYH[œÈH›İ\›˜[XØÙ\ÜÚX›KˆŠJNÃBƒBˆÛÛœİ]]ÊˆÒOQÙ]Ø[YR[œİ[˜ÙJ
+NÃBˆÛÛœİ]]ÊˆÙ\ÜÚ[ÛœÏQÒOÑÒKO‘Ù]İXœŞ\İ[OS™^\ÔÙ\ÜÚ[Û”İXœŞ\İ[OŠ
+N›[ÃBˆÛÛœİ”İš[™ÈX\QÙ]ÛÜ›
+
+OÑÙ]ÛÜ›
+
+KO‘Ù]X\˜[YJ
+N•V
+’[™\ÜÛšX›HŠNÃBˆÛÛœİ›ÛÛ“Y˜XÚÙYSY[™	‰ˆY[™O’\Õ˜XÚÙY
+
+NÃBˆÛÛœİ›ÛÛ”šYÚ˜XÚÙYTšYÚ[™	‰ˆšYÚ[™O’\Õ˜XÚÙY
+
+NÃBˆÛÛœİ›ÛÛZ[U˜XÚÙYTšYÚZ[H	‰ˆšYÚZ[KO’\Õ˜XÚÙY
+
+NÃBˆÛÛœİİX›Hœ™YQÚPSY[[ÜK]˜Z[X›T\ÚXØ[ŒBˆÈİ]X×ØØ\İİX›OŠY[[ÜK]˜Z[X›T\ÚXØ[
+KÌLÌÍÍNŒˆLKŒÃBƒBˆÚ\™Y™Y’œÛÛ“Øš™Xİˆ™\ÜSXZÙTÚ\™Y’œÛÛ“Øš™XİŠ
+NÃBˆ™\ÜO”Ù]İš[™ÑšY[
+V
+œ›ÙXİŠKV
+“‘VTÈ”ˆX›XÈ\İ›ÙÜ˜[HŠJNÃBˆ™\ÜO”Ù]İš[™ÑšY[
+V
+™[™Ú[™HŠK‘[™Ú[™U™\œÚ[Ûİ\œ™[
+
+K•Ôİš[™Ê
+JNÃBˆ™\ÜO”Ù]İš[™ÑšY[
+V
+œ]›Ü›HŠK]›Ü›S˜[YJNÃBˆ™\ÜO”Ù]İš[™ÑšY[
+V
+›X\ŠKX\
+NÃBˆ™\ÜO”Ù]İš[™ÑšY[
+V
+›Ü[”[[YHŠK[[YJNÃBˆ™\ÜO”Ù]İš[™ÑšY[
+V
+›Ü[”[[YS›İHŠKV
+“›ÛHHŞ\İ0êYHˆ[œ™X[È°ê\šYšY\ˆH[[YHÜ[–ˆXİYˆ[œÈ\È›İ\›˜]^]H[›™X]HH[[YKˆŠJNÃBˆ™\ÜO”Ù]İš[™ÑšY[
+V
+œÙ\ÜÚ[Û“Y]šXÜÈŠKÙ\ÜÚ[ÛœÏÔÙ\ÜÚ[ÛœËO“ØØ[Y]šXÜÊ
+N•V
+’[™\ÜÛšX›HŠJNÃBˆ™\ÜO”Ù]İš[™ÑšY[
+V
+˜ÜQÜQœ˜[YU[Z[™ÜÈŠKV
+“›Ûˆ^Üğê\È\ˆÙ]H™\œÚ[ÛˆH˜\ÜÈY\İ\™Hğê\\°êYH™\]Z\ÙKˆŠJNÃBˆ™\ÜO”Ù][X™\‘šY[
+V
+›\İœ˜[YS\ÈŠKœ˜[YS\ÊNÃBˆ™\ÜO”Ù][X™\‘šY[
+V
+š[œİ[œÑ\İ[X]HŠKœ˜[YS\ÏŒ™ÌL™‹Ñœ˜[YS\ÎŒ™ŠNÃBˆ™\ÜO”Ù][X™\‘šY[
+V
+˜]˜Z[X›T˜[QÚPˆŠKœ™YQÚPŠNÃBˆ™\ÜO”Ù]›ÛÛšY[
+V
+šXYÙ][˜X›YŠK’XYÙ][˜X›Y
+NÃBˆ™\ÜO”Ù]›ÛÛšY[
+V
+›YÛÛ›Û\•˜XÚÙYŠK“Y˜XÚÙY
+NÃBˆ™\ÜO”Ù]›ÛÛšY[
+V
+œšYÚÛÛ›Û\•˜XÚÙYŠK”šYÚ˜XÚÙY
+NÃBˆ™\ÜO”Ù]›ÛÛšY[
+V
+œšYÚZ[U˜XÚÙYŠKZ[U˜XÚÙY
+NÃBˆ™\ÜO”Ù]›ÛÛšY[
+V
+›YÜš\[ŠK“ØØ[YÜš\
+NÃBˆ™\ÜO”Ù]›ÛÛšY[
+V
+œšYÚÜš\[ŠK“ØØ[šYÚÜš\
+NÃBˆ™\ÜO”Ù]›ÛÛšY[
+V
+›YØš™Xİ[ŠKY[™H	‰ˆY[™KO‘Ù]Ü˜X˜™YÛÛ\Û™[
+
+HO[[ŠNÃBˆ™\ÜO”Ù]›ÛÛšY[
+V
+œšYÚØš™Xİ[ŠKšYÚ[™H	‰ˆšYÚ[™KO‘Ù]Ü˜X˜™YÛÛ\Û™[
+
+HO[[ŠNÃBˆ™\ÜO”Ù]›ÛÛšY[
+V
+˜[›Û[Z^™YŠK[›Û[Z^™U\İ™\Ü
+NÃBˆ\œ˜^OÚ\™Y’œÛÛ•˜[YOˆÙÕ˜[Y\ÎÃBˆ›Üˆ
+ÛÛœİ”İš[™Éˆ[™N”™[]˜[ÙÓ[™\ÊHÙÕ˜[Y\ËY
+XZÙTÚ\™Y’œÛÛ•˜[YTİš[™ÏŠ[™JJNÃBˆ™\ÜO”Ù]\œ˜^QšY[
+V
+œ™XÙ[\œ›ÜœĞ[™‘XYÛ›ÜİXÜÈŠKÙÕ˜[Y\ÊNÃBˆYˆ
+]]ÊˆYÔ™\ÜÏQÒOÑÒKO‘Ù]İXœŞ\İ[OS™^\ĞYÔ™\ÜİXœŞ\İ[OŠ
+N›[ŠCBˆÃBˆÚ\™Y’œÛÛ“Øš™Xİˆ]]ÛX]XÔ™\ÜÃBˆÛÛœİ]]È]]Ô™XY\UœÛÛ”™XY\‘˜XİÜOÜ™X]JYÔ™\ÜËOZ[™\ÜœÛÛŠV
+˜\\°éİHTÕÑS•TˆŠJJNÃBˆYˆ
+’œÛÛ”Ù\šX[^™\‘\Ù\šX[^™J]]Ô™XY\‹]]ÛX]XÔ™\Ü
+H	‰ˆ]]ÛX]XÔ™\Ü’\Õ˜[Y
+
+JCBˆ™\ÜO”Ù]Øš™XİšY[
+V
+˜]]ÛX]XÑXYÛ›ÜİXÜÈŠK]]ÛX]XÔ™\Ü
+NÃBˆ™\ÜO”Ù]İš[™ÑšY[
+V
+˜]]ÛX]XÔ™\Ü]Y]YHŠKYÔ™\ÜËO‘Ù]]Y]YTİ]\Ê
+JNÃBˆCBˆ]]ÈÜš]\UœÛÛ•Üš]\‘˜XİÜOÜ™X]J	•\İ™\ÜœÛÛŠNÃBˆ’œÛÛ”Ù\šX[^™\”Ù\šX[^™J™\ÜÜš]\ŠNÃBƒBˆ\İ™\Ü^Q”İš[™Î”š[ŠBˆV
+“[İ]\ˆ	\È]Y›Ü›YNˆ	\ÈØ\Nˆ	\×”Ş\İ0êYHˆ
+0è™XÛİ\\ˆ]™XÈH[[YHXİYŠNˆ	\ÈØ\Ü]YHXİYˆ	\×ˆˆ
+CBˆV
+ÛÛ°í]\œÎˆØ]XÚOI\Ë›Ú]I\Ëš\ğêYOI\ÈØZ\ÚYNˆØ]XÚOI\Ë›Ú]OI\×ˆˆ
+CBˆV
+’[XYÙHÛİ\˜[Nˆ	KŒ™ˆ\È
+\İ[X][Ûˆ	KŒYˆ”ÎÈÙH¸ &Y\İ\È[™HY\İ\™HØ\Ü]YJHSHXœ™Nˆ	KŒ™ˆÚ[È	\×ˆˆ
+CBˆV
+[›Û[Z\ğêNˆ	\×°â]°ê[™[Y[È°êXÙ[Î—‰\ÈŠKBˆ
+‘‘[™Ú[™U™\œÚ[Ûİ\œ™[
+
+K•Ôİš[™Ê
+K
+”]›Ü›S˜[YK
+“X\
+”[[YKBˆ’XYÙ][˜X›YÕV
+›İZHŠN•V
+››ÛˆŠK“Y˜XÚÙYÕV
+œİZ]šHŠN•V
+››ÛˆİZ]šYHŠKBˆ”šYÚ˜XÚÙYÕV
+œİZ]šHŠN•V
+››ÛˆİZ]šYHŠKZ[U˜XÚÙYÕV
+œİZ]šHŠN•V
+››ÛˆİZ]šYHŠKBˆ“ØØ[YÜš\ÕV
+›İZHŠN•V
+››ÛˆŠK“ØØ[šYÚÜš\ÕV
+›İZHŠN•V
+››ÛˆŠKBˆœ˜[YS\Ëœ˜[YS\ÏŒ™ÌL™‹Ñœ˜[YS\ÎŒ™‹œ™YQÚP‹
+ˆ
+Ù\ÜÚ[ÛœÏÔÙ\ÜÚ[ÛœËO“ØØ[Y]šXÜÊ
+N•V
+›pê]š\]Y\È[™\ÜÛšX›\ÈŠJKBˆ[›Û[Z^™U\İ™\ÜÕV
+›İZHŠN•V
+““Óˆ8 %°ê\šYšY\ˆ\ÈÚ[Z[œÈ]›Û\È]˜[\YÙHŠK
+‘”İš[™Î’›Ú[Š™[]˜[ÙÓ[™\ËV
+—ˆŠJJNÃBˆYˆ
+]]ÊˆYÔ™\ÜÏQÒOÑÒKO‘Ù]İXœŞ\İ[OS™^\ĞYÔ™\ÜİXœŞ\İ[OŠ
+N›[ŠCBˆ\İ™\Ü^
+ÏUV
+——ˆŠJĞYÔ™\ÜËOZ[™\Ü^
+V
+˜\\°éİHTÕÑS•TˆŠJNÃBŸCBƒB˜›ÛÛS™^\Õ”Ú\˜Xİ\‘^Ü\İ™\Ü
+›ÛÛ’œÛÛŠCBÃBˆZ[\İ™\Ü
+
+NÃBˆÛÛœİ”İš[™È\™XİÜOQ”]ÎÛÛXš[™J”]Î”›Ú™XİØ]™Y\Š
+KV
+•\İ™\ÜÈŠJNÃBˆYˆ
+Q”]›Ü›Qš[SX[˜YÙ\‘Ù]
+
+K‘Ù]]›Ü›Qš[J
+KÜ™X]Q\™XİÜU™YJ
+‘\™XİÜJJCBˆÈ\İ™\Üİ]\ÏUV
+°âXÚXÈHÜ°êX][ÛˆHÜÜÚY\ˆØØ[H˜\ÜËˆŠNÈ™]\›ˆ˜[ÙNÈCBˆÛÛœİ”İš[™È^[œÚ[ÛX’œÛÛÕV
+šœÛÛˆŠN•V
+ŠNÃBˆÛÛœİ”İš[™Èš[[˜[YOQ”İš[™Î”š[ŠV
+“‘VTËU”‹U\İ™\ÜI\Ë‰\ÈŠK
+‘‘]U[YN•]Ó›İÊ
+K•Ôİš[™ÊV
+‰VI[IYIR	SITÈŠJK
+‘^[œÚ[ÛŠNÃBˆÛÛœİ”İš[™È]Q”]ÎÛÛXš[™J\™XİÜKš[[˜[YJNÃBˆÛÛœİ”İš[™ÉˆÛÛ[ÏX’œÛÛÕ\İ™\ÜœÛÛ•\İ™\Ü^ÃBˆYˆ
+Q‘š[R[\”Ø]™Tİš[™ÕÑš[JÛÛ[Ë
+”]
+JCBˆÈ\İ™\Üİ]\ÏUV
+°âXÚXÈ8 &pêXÜš]\™HH˜\ÜØØ[ˆŠNÈ™]\›ˆ˜[ÙNÈCBˆ\İ™\Üİ]\ÏQ”İš[™Î”š[ŠV
+”˜\Ü[œ™YÚ\İ°êHØØ[[Y[ˆ	\ÈŠK
+‘š[[˜[YJNÃBˆ™]\›ˆYNÃBŸCBƒB›ÚYS™^\Õ”Ú\˜Xİ\•›Û[Y\‘›Ü“ZYÜ˜][ÛŠ
+CBÃBˆ]]ÊˆÏQÙ]Ø[YR[œİ[˜ÙJ
+KO‘Ù]İXœŞ\İ[OS™^\ÔÙ\ÜÚ[Û”İXœŞ\İ[OŠ
+NÃBˆYˆ
+TÈÙ]™][ÙJ
+HOS“WĞÛY[
+HÈYˆ
+ÊHËO”™\ÜZYÜ˜][ÛŠV
+“Ü[Ûˆ™\Ù\™YH]HÛY[HH\YKˆŠJNÈ™]\›ÈCBˆYˆ
+“ZYÜ˜][Û•›Û[Y\ŠCBˆÃBˆ“ZYÜ˜][Û•›Û[Y\Y˜[ÙNÈÙ\™\•›Û[Y\Š˜[ÙJNÃBˆËO”™\ÜZYÜ˜][ÛŠV
+•›ÛÛ\šX][›[KˆŠJNÈ™]\›ÃBˆCBˆYˆ
+TËOØ[•›Û[Y\Š
+JHÈËO”™\ÜZYÜ˜][ÛŠV
+“Y\İ\™\È[œİY™š\Ø[\ÈİHÈİ\˜Ú\™ÙKˆŠJNÈ™]\›ÈCBˆ“ZYÜ˜][Û•›Û[Y\]YNÃBˆÙ\™\•›Û[Y\ŠYJNÃBˆËO”™\ÜZYÜ˜][ÛŠV
+•›ÛÛZ\™Hˆ][™™HHÚ[H™\š\ÙHH	ÚİKˆŠJNÃBŸCB›ÚYS™^\Õ”Ú\˜Xİ\”Ù\™\•›Û[Y\—Ò[\[Y[][ÛŠ›ÛÛ”™XYJCBÃBˆ”™[[İU›Û[Y\X”™XYNÃBˆYˆ
+X”™XYJH[™[™Õ˜[œÙ™\’Y’[˜[Y]J
+NÃBŸCB›ÚYS™^\Õ”Ú\˜Xİ\”™\\™SZYÜ˜][ÛŠ
+CBÃBˆ]]ÊˆÏQÙ]Ø[YR[œİ[˜ÙJ
+KO‘Ù]İXœŞ\İ[OS™^\ÔÙ\ÜÚ[Û”İXœŞ\İ[OŠ
+NÃBˆYˆ
+TÊH™]\›ÃBˆYˆ
+R\Ğ]]Üš]J
+HR\ÓØØ[PÛÛ›ÛY
+
+HÙ]™][ÙJ
+HOS“WÓ\İ[”Ù\™\ŠCBˆÈËO”™\ÜZYÜ˜][ÛŠV
+”Ù][	ÚİH]]™\\™\ˆH˜[œÙ™\ˆŠJNÈ™]\›ÈCBˆS™^\Õ”Ú\˜Xİ\ŠˆİXØÙ\ÜÛÜ[[ÃBˆ›Üˆ
+XİÜ’]\˜]ÜS™^\Õ”Ú\˜Xİ\ˆ]
+Ù]ÛÜ›
+
+JNÈ]È
+ÊÒ]
+CBˆÃBˆYˆ
+]O’\ÓØØ[PÛÛ›ÛY
+
+HR]O‘Ù]ÛÛ›Û\Š
+HR]O˜”™[[İU›Û[Y\ŠHÛÛ[YNÃBˆYˆ
+İXØÙ\ÜÛÜŠHÈËO”™\ÜZYÜ˜][ÛŠV
+”›İİ\H[Z]HH[ˆİXØÙ\ÜÙ]\‹ˆŠJNÈ™]\›ÈCBˆİXØÙ\ÜÛÜJ’]ÃBˆCBˆYˆ
+TİXØÙ\ÜÛÜŠHÈËO”™\ÜZYÜ˜][ÛŠV
+]Xİ[ˆÛY[›ÛÛZ\™KˆŠJNÈ™]\›ÈCBˆYˆ
+İXØÙ\ÜÛÜ‹O”[™[™Õ˜[œÙ™\’Y’\Õ˜[Y
+
+JCBˆÈËO”™\ÜZYÜ˜][ÛŠV
+•˜[œÙ™\Z˜H[›ŞYHÈ][™™HÛÛ™š\›X][Û‹ˆŠJNÈ™]\›ÈCBˆ\QÜš\
+YK˜[ÙJNÈ\QÜš\
+˜[ÙK˜[ÙJNÃBˆİXØÙ\ÜÛÜ‹O\QÜš\
+YK˜[ÙJNÈİXØÙ\ÜÛÜ‹O\QÜš\
+˜[ÙK˜[ÙJNÃBˆ“™^\ĞÚXÚÜÚ[ÎÃBˆË•˜[œÙ™\’YQ‘İZY“™]ÑİZY
+
+NÈËÜ™X]Y]ÏQ‘]U[YN•]Ó›İÊ
+NÃBˆË”İXØÙ\ÜÛÜ•˜[œÙ›Ü›OTİXØÙ\ÜÛÜ‹O‘Ù]XİÜ•˜[œÙ›Ü›J
+NÃBˆ›Üˆ
+XİÜ’]\˜]ÜS™^\Ó™]ÛÜšÔ›Üˆ]
+Ù]ÛÜ›
+
+JNÈ]È
+ÊÒ]
+CBˆÃBˆYˆ
+Ë”›ÜË“[J
+OLÊHÈËO”™\ÜZYÜ˜][ÛŠV
+”ØÙ[™HÜœÈ\š[Y]™HH™\š\ÙKˆŠJNÈ™]\›ÈCBˆË”›ÜËY
+]OØ\\™PÚXÚÜÚ[
+
+JNÃBˆCBˆYˆ
+PË’\Õ˜[Y
+
+JHÈËO”™\ÜZYÜ˜][ÛŠV
+”ØÙ[™H[˜[YHˆ™\XÙ\ˆ›İY]\œÈ]Øš™]È[œÈ	Ø\™[™KˆŠJNÈ™]\›ÈCBˆİXØÙ\ÜÛÜ‹O”[™[™Õ˜[œÙ™\’YPË•˜[œÙ™\’YÃBˆËO”™\ÜZYÜ˜][ÛŠV
+”Ú[H™\š\ÙH[›ŞYHÈ™H\È]Z]\ˆ]˜[ÛÛ™š\›X][Û‹ˆŠJNÃBˆİXØÙ\ÜÛÜ‹OÛY[ÚXÚÜÚ[
+ÊNÃBŸCB›ÚYS™^\Õ”Ú\˜Xİ\ÛY[ÚXÚÜÚ[Ò[\[Y[][ÛŠÛÛœİ“™^\ĞÚXÚÜÚ[	ˆÊCBÃBˆ]]ÊˆÏQÙ]Ø[YR[œİ[˜ÙJ
+KO‘Ù]İXœŞ\İ[OS™^\ÔÙ\ÜÚ[Û”İXœŞ\İ[OŠ
+NÃBˆÛÛœİ›ÛÛ”Ø]™YX“ZYÜ˜][Û•›Û[Y\ˆ	‰ˆÈ	‰ˆËOØ[•›Û[Y\Š
+H	‰ˆËO”İÜ™PÚXÚÜÚ[
+ÊNÃBˆÙ\™\ÚXÚÜÚ[XÚÊË•˜[œÙ™\’Y”Ø]™Y
+NÃBŸCB›ÚYS™^\Õ”Ú\˜Xİ\”Ù\™\ÚXÚÜÚ[XÚ×Ò[\[Y[][ÛŠ‘İZYY›ÛÛ”Ø]™Y
+CBÃBˆYˆ
+T[™[™Õ˜[œÙ™\’Y’\Õ˜[Y
+
+HYOT[™[™Õ˜[œÙ™\’Y
+H™]\›ÃBˆ[™[™Õ˜[œÙ™\’Y’[˜[Y]J
+NÃBˆ]]ÊˆÏQÙ]Ø[YR[œİ[˜ÙJ
+KO‘Ù]İXœŞ\İ[OS™^\ÔÙ\ÜÚ[Û”İXœŞ\İ[OŠ
+NÃBˆYˆ
+ÊHËO”™\ÜZYÜ˜][ÛŠ”Ø]™YÃBˆV
+”Ø]]™YØ\™HÛÛ™š\›YYKˆİHˆ]Z]\ˆ[ˆÛÛÈZ\ÈÛÛ™š\›Y\ˆ\œ™]]HÛY[ˆŠNƒBˆV
+”™\š\ÙH™Y\ÙYHİHØ]]™YØ\™H[ˆXÚXËˆ\YHÛÛœÙ\™YKˆŠJNÃBŸCB

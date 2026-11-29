@@ -6,6 +6,10 @@ ROOT = Path(__file__).resolve().parents[1]
 HEADER = (ROOT / "Source/NexusVR/NexusVRCharacter.h").read_text(encoding="utf-8")
 SOURCE = (ROOT / "Source/NexusVR/NexusVRCharacter.cpp").read_text(encoding="utf-8")
 INPUT = (ROOT / "Config/DefaultInput.ini").read_text(encoding="utf-8")
+REPORTS = (ROOT / "Source/NexusVR/NexusBugReportSubsystem.cpp").read_text(encoding="utf-8")
+REPORTS_H = (ROOT / "Source/NexusVR/NexusBugReportSubsystem.h").read_text(encoding="utf-8")
+LAUNCHER = (ROOT / "Installer/NexusLauncher.cs").read_text(encoding="utf-8-sig")
+HUD = (ROOT / "Source/NexusVR/NexusVRGameMode.cpp").read_text(encoding="utf-8")
 
 
 def main():
@@ -29,6 +33,18 @@ def main():
         ("NexusWalkRight", "1.0", "D"),
     ):
         assert f'AxisName="{axis}",Scale={scale},Key={key})' in INPUT
+    assert "bVRRequested = FParse::Param" in SOURCE
+    assert "const bool bNewDesktopControls = !bVRRequested && !bUseXR" in SOURCE
+    assert "RefreshXRControlMode();" in SOURCE
+    assert "IsVRStartupPending" in HUD and "rendu stereo ne demarre pas" in HUD
+    assert "OpenXRDeadline = FPlatformTime::Seconds() + 120.0" in REPORTS
+    assert "bOpenXRFailureReported" in REPORTS_H
+    assert "OpenXRLaunchId.IsEmpty() || bOpenXRReadyReported" in REPORTS
+    assert "Keep polling after the warning" in REPORTS
+    assert "private bool failureObserved;" in LAUNCHER
+    assert 'tail.Contains("NEXUS_OPENXR_START_FAILED " + attempt) && !failureObserved' in LAUNCHER
+    assert "Le suivi continue pour detecter un casque tardif" in LAUNCHER
+    assert 'tail.Contains("NEXUS_OPENXR_READY " + attempt)' in LAUNCHER
     for hand in ("Left", "Right"):
         for event, callback in (("Triggered", "Grip"), ("Completed", "Release"), ("Canceled", "Release")):
             assert f"ETriggerEvent::{event}, this, &ANexusVRCharacter::{callback}{hand}" in SOURCE

@@ -16,6 +16,8 @@ internal sealed class NexusLauncher : Form
     private string logPath;
     private string lastMode;
     private bool observedResult;
+    private bool failureObserved;
+    private bool timeoutShown;
     private DateTime launchedAt;
     private string attempt;
 
@@ -166,6 +168,8 @@ internal sealed class NexusLauncher : Form
                 + " -userdir=\"" + userDir + "\" -NexusLaunchId=" + attempt + " -abslog=\"" + logPath + "\"") { WorkingDirectory = root, UseShellExecute = false });
             lastMode = mode;
             observedResult = false;
+            failureObserved = false;
+            timeoutShown = false;
             launchedAt = DateTime.UtcNow;
             status.Text = vr ? "Démarrage OpenXR. Mettez le casque et ouvrez la session PCVR."
                 : "Lancement sur écran PC.";
@@ -192,15 +196,22 @@ internal sealed class NexusLauncher : Form
         if (tail.Contains("NEXUS_OPENXR_READY " + attempt))
         {
             observedResult = true;
-            status.Text = "Casque détecté, rendu stéréo OpenXR activé (" + lastMode + ").";
+            status.Text = "Casque detecte, rendu stereo OpenXR active (" + lastMode + ").";
         }
-        else if (tail.Contains("NEXUS_OPENXR_START_FAILED " + attempt) || game.HasExited
-            || (DateTime.UtcNow - launchedAt).TotalSeconds >= 120)
+        else if (game.HasExited)
         {
             observedResult = true;
-            status.Text = "OpenXR n’a pas confirmé le démarrage du casque (" + lastMode + ")."
-                + "\nVérifiez le journal et la connexion du casque dans " + lastMode + "."
-                + "\nFermez le jeu s’il est encore ouvert, puis relancez dans le mode choisi.";
+            status.Text = "OpenXR n'a pas confirme le casque (" + lastMode + "). Le jeu est termine. Consultez le journal.";
+        }
+        else if (tail.Contains("NEXUS_OPENXR_START_FAILED " + attempt) && !failureObserved)
+        {
+            failureObserved = true;
+            status.Text = "OpenXR non initialise dans le delai initial (" + lastMode + "). Le suivi continue pour detecter un casque tardif. Verifiez le runtime et le journal.";
+        }
+        else if ((DateTime.UtcNow - launchedAt).TotalSeconds >= 120 && !timeoutShown)
+        {
+            timeoutShown = true;
+            status.Text = "Aucune confirmation de stereo apres 120 secondes (" + lastMode + "). Le suivi continue; un demarrage tardif sera detecte.";
         }
     }
 

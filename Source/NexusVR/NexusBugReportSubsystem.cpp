@@ -82,7 +82,9 @@ void UNexusBugReportSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     {
         FParse::Value(FCommandLine::Get(), TEXT("NexusLaunchId="), OpenXRLaunchId);
         OpenXRLaunchId = OpenXRLaunchId.Left(32);
-        OpenXRDeadline = FPlatformTime::Seconds() + 30.0;
+        OpenXRDeadline = FPlatformTime::Seconds() + 120.0;
+        bOpenXRFailureReported = false;
+        bOpenXRReadyReported = false;
         CaptureOpenXRStartupLog();
     }
     LogSink = new FNexusReportLogSink(this);
@@ -230,7 +232,7 @@ void UNexusBugReportSubsystem::CaptureOpenXRStartupLog()
 
 void UNexusBugReportSubsystem::CheckOpenXRStartup()
 {
-    if (OpenXRDeadline == 0.0) return;
+    if (OpenXRLaunchId.IsEmpty() || bOpenXRReadyReported) return;
 
     const bool bIsOpenXR = GEngine && GEngine->XRSystem.IsValid()
         && GEngine->XRSystem->GetSystemName() == FName(TEXT("OpenXR"));
@@ -239,12 +241,15 @@ void UNexusBugReportSubsystem::CheckOpenXRStartup()
         && UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayConnected();
     if (bStereoActive)
     {
+        bOpenXRReadyReported = true;
         OpenXRDeadline = 0.0;
         UE_LOG(LogTemp, Display, TEXT("NEXUS_OPENXR_READY %s"), *OpenXRLaunchId);
         if (GLog) GLog->Flush();
     }
-    else if (FPlatformTime::Seconds() >= OpenXRDeadline)
+    else if (!bOpenXRFailureReported && OpenXRDeadline > 0.0
+        && FPlatformTime::Seconds() >= OpenXRDeadline)
     {
+        bOpenXRFailureReported = true;
         OpenXRDeadline = 0.0;
         const TCHAR* Reason = bIsOpenXR
             ? TEXT("OpenXR : casque ou rendu stéréo indisponible après le démarrage.")
@@ -253,6 +258,7 @@ void UNexusBugReportSubsystem::CheckOpenXRStartup()
         UE_LOG(LogTemp, Display, TEXT("NEXUS_OPENXR_START_FAILED %s | %s"), *OpenXRLaunchId, Reason);
         if (GLog) GLog->Flush();
     }
+    // Keep polling after the warning: SteamVR or the headset may become ready later.
 }
 
 void UNexusBugReportSubsystem::HandleSystemError()

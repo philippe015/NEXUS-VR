@@ -10,7 +10,14 @@ void ANexusVRHUD::DrawHUD()
 {
     Super::DrawHUD();
     const auto* Character = PlayerOwner ? Cast<ANexusVRCharacter>(PlayerOwner->GetPawn()) : nullptr;
-    if (!Canvas || !Character || !Character->UsesDesktopControls()) return;
+    if (!Canvas || !Character) return;
+    if (Character->IsVRStartupPending())
+    {
+        DrawText(TEXT("VR demandee, mais OpenXR ou le rendu stereo ne demarre pas.\nVerifiez le runtime SteamVR/Meta Quest Link et consultez le journal."),
+            FLinearColor::Yellow, 24.f, 24.f);
+        return;
+    }
+    if (!Character->UsesDesktopControls()) return;
 
     const float X = Canvas->ClipX * .5f;
     const float Y = Canvas->ClipY * .5f;

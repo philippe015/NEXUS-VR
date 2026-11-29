@@ -77,3 +77,12 @@ Le processus d’anomalies et les critères de release sont dans [PROGRAMME-TEST
 Un sous-système de rapports a été ajouté en source : collecte des erreurs Unreal et avertissements XR/RHI/contrôleurs, métriques FPS/RAM/VRAM disponibles, version/commit, sauvegarde JSON/TXT anonymisée, marqueur de session interrompue et file locale. L’envoi HTTPS est désactivé par défaut, révocable depuis TEST CENTER et ne s’exécute que si un endpoint est configuré. L’interface indique la file et le statut; les issues réceptrices sont publiques.
 
 Le squelette Cloudflare Worker / Durable Object de `Services/report-api/` contient le secret GitHub uniquement côté serveur, une limite de fréquence et un regroupement par empreinte. Il n’est pas déployé, l’endpoint du jeu est vide et aucune transmission réelle n’a été testée. Le C++ n’est pas compilé. Le système ne doit pas être présenté comme opérationnel avant les tests client → HTTPS → service → issue de test et regroupement d’un doublon.
+
+
+## Incident SteamVR / initialisation OpenXR tardive
+
+Le 29 novembre 2026, l?utilisateur a signal? que le lancement en mode SteamVR laissait NEXUS VR sur l??cran PC avec un Quest 3. Le suivi public est [GitHub #1](https://github.com/philippe015/NEXUS-VR/issues/1).
+
+L?audit source de `vr-0.1.7` a isol? trois d?fauts coh?rents avec le sympt?me : `PawnClientRestart()` calculait les contr?les bureau une seule fois; le collecteur arr?tait ses contr?les apr?s 30 secondes; le lanceur traitait le marqueur d??chec initial comme terminal. Le correctif en cours conserve les contr?les VR d?s que `-vr` est demand?, r??value l??tat OpenXR et la st?r?o ? chaque tick local, affiche un message si la st?r?o n?est pas active et laisse le collecteur/lanceur suivre un d?marrage tardif.
+
+Tests statiques ex?cut?s : contr?les de non-r?gression OpenXR/VR, bindings Touch/Valve Index, AZERTY, Test Center et rapports anonymis?s : r?ussis. **Compilation UE 5.9, paquet et lancement r?el non v?rifi?s** : les compteurs n?cessaires de m?moire, CPU/GPU, temp?ratures et espace disque ne sont pas accessibles ? cette session. L?ex?cutable install? par l?utilisateur, sa ligne de commande et ses journaux ne sont pas pr?sents dans l?environnement de d?veloppement; le lien causal avec cette build pr?cise reste donc ? confirmer. Aucun essai SteamVR, OpenXR ou Quest 3 n?est d?clar? r?ussi.

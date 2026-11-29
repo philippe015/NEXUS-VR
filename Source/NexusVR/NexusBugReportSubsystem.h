@@ -61,6 +61,8 @@ private:
     int32 ControllerIssueCount = 0;
     FString OpenXRLaunchId;
     double OpenXRDeadline = 0.0;
+    bool bOpenXRFailureReported = false;
+    bool bOpenXRReadyReported = false;
     double LastQueuedAt = 0.0;
     double LastSendAt = 0.0;
     double LastQueuePollAt = 0.0;
