@@ -45,7 +45,11 @@ function sanitizeText(value, limit = 500) {
     .replace(/([A-Z]:\\Users\\)[^\\\s]+/gi, "$1<UTILISATEUR>")
     .replace(/(\\\\)[^\\\s]+\\([^\\\s]+\\)/g, "$1<PC>\\$2\\")
     .replace(/\/home\/[^/\s]+/g, "/home/<UTILISATEUR>")
-    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "<EMAIL>");
+    .replace(/authorization\s*[:=]\s*[A-Za-z]+\s+[^\s,;]+/gi, "authorization=<MASQUÉ>")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer <MASQUÉ>")
+    .replace(/(?:access_?token|refresh_?token|token|password|passwd|api[_-]?key)\s*[:=]\s*[^\s,;]+/gi, "secret=<MASQUÉ>")
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "<EMAIL>")
+    .replace(/\b(?:ip|ipaddress|remoteaddress|localaddress)\s*[:=]\s*(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b/gi, "IP=<MASQUÉ>");
 }
 
 function sanitizeReport(report) {
@@ -127,7 +131,7 @@ export class ReportCoordinator {
       if (!response.ok) return Response.json({ error: "github_comment_failed" }, { status: 502, headers: upstreamRetryHeaders(response) });
       return Response.json({ status: "grouped", issue: issue.number, url: issue.url });
     }
-    const response = await fetch(base, { method: "POST", headers, body: JSON.stringify({ title, body, labels: ["bug", "testeur"] }) });
+    const response = await fetch(base, { method: "POST", headers, body: JSON.stringify({ title, body }) });
     if (!response.ok) return Response.json({ error: "github_issue_create_failed" }, { status: 502, headers: upstreamRetryHeaders(response) });
     issue = await response.json();
     await this.state.storage.put(issueKey, { number: issue.number, url: issue.html_url });

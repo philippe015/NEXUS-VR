@@ -85,11 +85,15 @@ test("rate limits a hashed source and sanitizes personal strings before GitHub",
       method: "POST", headers: { "CF-Connecting-IP": "203.0.113.8" }, body: JSON.stringify(report),
     });
     const first = await receiver.fetch(makeRequest(validReport({
-      recentEvents: ["C:\\Users\\Alice\\crash.log Alice@example.com"], secretField: "should never be forwarded",
+      recentEvents: ["C:\\Users\\Alice\\crash.log Alice@example.com Authorization: Bearer PRIVATE remoteaddress=203.0.113.8 token=SECRET"],
+      secretField: "should never be forwarded",
     })), env);
     assert.equal(first.status, 201);
     assert(!issueBody.includes("Alice@example.com"));
     assert(!issueBody.includes("C:\\Users\\Alice"));
+    assert(!issueBody.includes("PRIVATE"));
+    assert(!issueBody.includes("203.0.113.8"));
+    assert(!issueBody.includes("token=SECRET"));
     assert(!issueBody.includes("should never be forwarded"));
     for (let i = 1; i < 5; i++) {
       const report = validReport({ reason: `failure-${i}` });

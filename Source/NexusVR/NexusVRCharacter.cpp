@@ -901,7 +901,7 @@ void ANexusVRCharacter::BuildTestReport()
         TSharedPtr<FJsonObject> AutomaticReport;
         const auto AutoReader=TJsonReaderFactory<>::Create(BugReports->BuildReportJson(TEXT("aperçu TEST CENTER")));
         if (FJsonSerializer::Deserialize(AutoReader,AutomaticReport) && AutomaticReport.IsValid())
-            Report->SetObjectField(TEXT("automaticDiagnostics"),AutomaticReport.ToSharedRef());
+            Report->SetObjectField(TEXT("automaticDiagnostics"),AutomaticReport);
         Report->SetStringField(TEXT("automaticReportQueue"),BugReports->GetQueueStatus());
     }
     auto Writer=TJsonWriterFactory<>::Create(&TestReportJson);

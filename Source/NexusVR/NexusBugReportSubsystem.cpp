@@ -18,6 +18,7 @@
 #include "Misc/EngineVersion.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Internationalization/Regex.h"
 #include "RHI.h"
 #include "RHIStats.h"
 #include "Serialization/JsonSerializer.h"
@@ -141,6 +142,20 @@ FString UNexusBugReportSubsystem::Sanitize(FString Value) const
     if (!User.IsEmpty()) Value.ReplaceInline(*User, TEXT("<UTILISATEUR>"), ESearchCase::IgnoreCase);
     const FString Computer = FPlatformProcess::ComputerName();
     if (!Computer.IsEmpty()) Value.ReplaceInline(*Computer, TEXT("<PC>"), ESearchCase::IgnoreCase);
+    const FString Patterns[] = {
+        TEXT("authorization\\s*[:=]\\s*[A-Za-z]+\\s+[^\\s,;]+"),
+        TEXT("\\bBearer\\s+[A-Za-z0-9._~+/-]+=*"),
+        TEXT("(?:access_?token|refresh_?token|token|password|passwd|api[_-]?key)\\s*[:=]\\s*[^\\s,;]+"),
+        TEXT("\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b"),
+        TEXT("\\b(?:ip|ipaddress|remoteaddress|localaddress)\\s*[:=]\\s*(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b")
+    };
+    const TCHAR* Replacements[] = {TEXT("authorization=<MASQUÉ>"),TEXT("Bearer <MASQUÉ>"),TEXT("secret=<MASQUÉ>"),TEXT("<EMAIL>"),TEXT("<IP>")};
+    for (int32 Index=0; Index<UE_ARRAY_COUNT(Patterns); ++Index)
+    {
+        const FRegexPattern Pattern(Patterns[Index], ERegexPatternFlags::CaseInsensitive);
+        FRegexMatcher Matcher(Pattern, Value);
+        if (Matcher.IsValid()) Value = Matcher.ReplaceAll(Replacements[Index]);
+    }
     return Value.Left(1200);
 }
 

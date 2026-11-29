@@ -20,6 +20,7 @@ def main():
                   "leftControllerTracked", "rightControllerTracked", "graphicsErrors", "controllerIssues"):
         assert f'TEXT("{field}")' in CLIENT
     assert "Sanitize(" in CLIENT and "Report->SetBoolField(TEXT(\"automaticallyAnonymized\"), true)" in CLIENT
+    assert "FRegexMatcher" in CLIENT and "Bearer" in CLIENT and "<EMAIL>" in CLIENT and "<IP>" in CLIENT
     assert "Saved" in CLIENT and "IncidentQueue" in CLIENT
     assert "RecoverInterruptedSession();" in CLIENT and "DispatchQueuedReports();" in CLIENT
     assert "SetAutomaticUploadConsent(bEnable)" in CHARACTER
@@ -27,6 +28,7 @@ def main():
     assert 'Endpoint=' in CONFIG and "GITHUB_TOKEN" not in CONFIG
     assert "GITHUB_TOKEN" in WORKER and "automaticallyAnonymized !== true" in WORKER
     assert "explicitUploadConsent !== true" in WORKER
+    assert "sanitizeReport(report)" in WORKER and "authorization=<MASQUÉ>" in WORKER
     assert "MAX_REQUESTS_PER_IP_PER_HOUR" in WORKER and "issue:${fingerprint}" in WORKER
     assert "GITHUB_TOKEN" not in CHARACTER and "HttpModule" not in CHARACTER
     print("OK: local crash/error queue, opt-in HTTPS upload, anonymized telemetry and server-side GitHub token contract")
